@@ -141,6 +141,20 @@
     position: static;
   }
 
+  /* The header's width never waits for JS. base.css centres containers with
+     50vw minus half of --scrollbar-width, a value global.js only measures
+     after load, so the header pill painted narrower and then jumped outward
+     on both sides. 50% of the header's own width already excludes the
+     scrollbar, so it is right from the first paint. */
+  @media screen and (min-width: 750px) {
+    .site-header__inner.container:not(.container--edge):not(.container--flush) {
+      padding-inline: max(
+        var(--container-gutter-desktop),
+        calc(50% - var(--container-content) / 2)
+      );
+    }
+  }
+
   .site-header {
     --header-surface: var(--color-background);
     --header-surface-rgb: var(--color-background-rgb);
@@ -1386,6 +1400,26 @@
     padding: 0;
     inline-size: auto;
     block-size: auto;
+  }
+
+  /* The account item is drawn by Shopify's own script, which upgrades
+     <shopify-account> after the page has painted and wraps the icon in its
+     own button (or swaps in the signed-in avatar). Its box is fixed to the
+     avatar size before and after that, so the upgrade cannot widen the action
+     group and push the rest of the header row sideways on load. With text
+     labels on, the width follows the label instead. */
+  .site-header__account-component:not(:has(.site-header__action-label)) {
+    inline-size: 40px;
+    block-size: 40px;
+    justify-content: center;
+  }
+
+  /* The icon fills that box in both states, rather than its own 40px minimum
+     (which made it 40px before the upgrade and 32px after, on desktop). */
+  .site-header__account-component:not(:has(.site-header__action-label)) > .site-header__action--account {
+    min-inline-size: 0;
+    inline-size: 100%;
+    block-size: 100%;
   }
 
   .site-header__account-component {
@@ -3172,6 +3206,11 @@
 
     .site-header__account-component {
       --shopify-account-signed-in-avatar-size: 32px;
+    }
+
+    .site-header__account-component:not(:has(.site-header__action-label)) {
+      inline-size: 32px;
+      block-size: 32px;
     }
 
     .site-header__account-component::part(signed-out-avatar) {
