@@ -8,7 +8,6 @@ import { EVENTS } from '@theme/events';
 import {
   clamp,
   debounce,
-  rafThrottle,
   setCssVar,
   storage,
   isRTL,
@@ -172,9 +171,19 @@ export class StickyHeader extends BaseComponent {
   #unsubscribe = null;
 
   setup() {
-    this.#measure();
-
-    this.#observer = new ResizeObserver(rafThrottle(() => this.#measure()));
+    // Measured in the observer's callbacks, never here: they run in the
+    // browser's own rendering step, after layout and before paint, so reading
+    // heights there costs nothing. Measured during setup, the read forced a
+    // full layout of a page still being built (400ms+ on a slow CPU). The first
+    // callback arrives before the first paint of this frame, and then the
+    // scroll state is applied again with the real pin point.
+    let first = true;
+    this.#observer = new ResizeObserver(() => {
+      this.#measure();
+      if (!first) return;
+      first = false;
+      this.#onScroll(window.scrollY, true);
+    });
     this.#observer.observe(this);
 
     const announcement = document.querySelector('[data-announcement-bar]');
@@ -661,7 +670,14 @@ function onOverlayClose(event) {
 function boot() {
   document.documentElement.setAttribute('data-direction', isRTL() ? 'rtl' : 'ltr');
 
-  publishViewport();
+  // First published from a ResizeObserver callback (after layout, before
+  // paint) instead of here, where reading clientWidth forced a full layout of
+  // the page while it was still being built.
+  const firstViewport = new ResizeObserver(() => {
+    firstViewport.disconnect();
+    publishViewport();
+  });
+  firstViewport.observe(document.documentElement);
   window.addEventListener('resize', debounce(publishViewport, 150), { passive: true });
   window.addEventListener('orientationchange', publishViewport, { passive: true });
 

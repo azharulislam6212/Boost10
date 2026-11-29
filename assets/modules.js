@@ -5,7 +5,7 @@
  */
 
 import { BaseComponent, defineComponent } from '@theme/component';
-import { prefersReducedMotion, rafThrottle, isRTL, debounce, themeString, announce } from '@theme/utilities';
+import { prefersReducedMotion, isRTL, debounce, themeString, announce } from '@theme/utilities';
 
 /* ==========================================================================
    <accordion-element>
@@ -328,7 +328,10 @@ export class FooterColumns extends AccordionElement {
 
   setup() {
     super.setup();
-    this.#measure();
+
+    // First measured in the ResizeObserver's callback below (after layout,
+    // before paint), not here: reading the grid during setup forced a full
+    // layout of the page while it was still being built.
 
     this.#watcher = new MutationObserver(() => this.#schedule(true));
     this.#watcher.observe(this, {
@@ -339,8 +342,13 @@ export class FooterColumns extends AccordionElement {
     });
 
     if (typeof ResizeObserver === 'function') {
-      this.#resizer = new ResizeObserver(() => this.#schedule(true));
+      this.#resizer = new ResizeObserver(() => {
+        this.#passes = 0;
+        this.#measure();
+      });
       this.#resizer.observe(this);
+    } else {
+      this.#measure();
     }
   }
 
@@ -555,11 +563,12 @@ export class ShowMore extends BaseComponent {
   #observer = null;
 
   setup() {
-    this.#measure();
-
     this.on(this.refs.button, 'click', () => this.toggle());
 
-    this.#observer = new ResizeObserver(rafThrottle(() => this.#measure()));
+    // Measured in the observer's callbacks (after layout, before paint), not
+    // during setup, where the read forced a full layout of the unfinished page.
+    // The first callback arrives before this frame is painted.
+    this.#observer = new ResizeObserver(() => this.#measure());
     this.#observer.observe(this.refs.content);
   }
 
@@ -652,7 +661,9 @@ export class FitText extends BaseComponent {
   #width = 0;
 
   setup() {
-    this.#observer = new ResizeObserver(rafThrottle(() => this.#fit()));
+    // Fitted in the observer's callback (after layout, before paint); run
+    // through requestAnimationFrame it read the width before layout, forcing one.
+    this.#observer = new ResizeObserver(() => this.#fit());
     this.#observer.observe(this);
 
     document.fonts?.ready.then(() => this.#fit(true));
