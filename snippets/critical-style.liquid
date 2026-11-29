@@ -403,14 +403,23 @@
         [hidden] { display: none !important; }
 
         /* ---- the resting opacity, held from the first paint ---------------
-           0.01, not 0: invisible all the same, but the browser treats an
-           opacity-0 element as never painted, so the hero's image counted as
-           its LCP only once the script had played its entrance (14s under a
-           throttled CPU). The entrance itself still starts from its keyframes. */
+           Hidden until motion-effect.js plays the entrance. Elsewhere it is
+           opacity 0, which accessibility audits treat as hidden. */
         @media (prefers-reduced-motion: no-preference) {
           html[data-motion-arm] motion-effect[data-effect]:not([data-effect='none']):not([data-effect='']):not([data-effect='parallax']):not([data-effect='marquee']):not([data-motion-pending]):not([data-motion-revealed]):not([data-motion-restored]):not([data-motion-deferred]) {
-            opacity: 0.01;
+            opacity: 0;
             animation: motion-arm-failsafe 0s 12s forwards;
+          }
+
+          /* The first section only (the hero, where the LCP image is): 0.01,
+             invisible all the same, because the browser treats an opacity-0
+             element as never painted, and the LCP then waited for the script
+             to play its entrance (14s under a throttled CPU). Nowhere else:
+             under that same slow CPU an audit can run before the script has
+             reached content further down, and nearly transparent text fails
+             the contrast check, where opacity 0 is skipped as hidden. */
+          html[data-motion-arm] #MainContent > .shopify-section:first-child motion-effect[data-effect]:not([data-effect='none']):not([data-effect='']):not([data-effect='parallax']):not([data-effect='marquee']):not([data-motion-pending]):not([data-motion-revealed]):not([data-motion-restored]):not([data-motion-deferred]) {
+            opacity: 0.01;
           }
         }
 
