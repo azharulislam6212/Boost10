@@ -1,5 +1,5 @@
 /**
- * Every overlay in the theme: modals, drawers, toasts and the quick option
+ * Every overlay in the theme: modals, drawers and the quick option
  * drawer. They live in one file because they share one behaviour — taking over
  * the page, trapping focus, and giving both back cleanly — and duplicating that
  * across four files is how overlays start behaving differently from each other.
@@ -73,7 +73,7 @@ export class Overlay extends BaseComponent {
     return this.#open;
   }
 
-  /** @returns {string} `drawer`, `modal` or `toast`. Reported in the event detail. */
+  /** @returns {string} `drawer` or `modal`. Reported in the event detail. */
   get overlayType() {
     return this.dataset.overlayType || 'drawer';
   }

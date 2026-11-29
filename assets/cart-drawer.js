@@ -586,13 +586,27 @@ export class CartDrawer extends DrawerComponent {
     const button = form.querySelector('[type="submit"]');
     button?.setAttribute('aria-busy', 'true');
 
+    // The card's inline error sits right after its form (inside it would break the button row).
+    const next = form.nextElementSibling;
+    const error = next instanceof HTMLElement && next.matches('[data-quick-add-error]') ? next : null;
+    if (error) {
+      error.hidden = true;
+      error.textContent = '';
+    }
+
     try {
       const data = new FormData(form);
       await cart.addItem({
         id: Number(data.get('id')),
         quantity: Number(data.get('quantity') || 1)
       });
-    } catch {} finally {
+    } catch (failure) {
+      if (failure?.name === 'AbortError' || !error) return;
+
+      // `cart.addItem` already put Shopify's message ("You can only add 3 …") on the error.
+      error.textContent = failure?.message || themeString('cartError', '');
+      error.hidden = false;
+    } finally {
       button?.removeAttribute('aria-busy');
     }
   };

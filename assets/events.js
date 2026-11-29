@@ -173,7 +173,7 @@ export function filterUpdateDetail(url, { activeCount = 0, resultsCount = null, 
  * @param {string} id Stable identifier of the overlay, e.g. `'cart-drawer'`.
  * @param {Object} [context]
  * @param {string|null} [context.triggerId] `id` of the element that opened it.
- * @param {string} [context.type] `'drawer'`, `'modal'`, `'zoom'` or `'toast'`.
+ * @param {string} [context.type] `'drawer'`, `'modal'` or `'zoom'`.
  * @returns {Object}
  */
 export function overlayDetail(id, { triggerId = null, type = 'drawer' } = {}) {
