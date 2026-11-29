@@ -8,35 +8,15 @@
 {%- liquid
   assign s = section.settings
 
-  case s.height
-    when 'small'
-      assign hero_height = '560px'
-    when 'medium'
-      assign hero_height = '720px'
-    when 'large'
-      assign hero_height = '832px'
-    when 'full'
-      assign hero_height = '100svh'
-    when 'custom'
-      assign hero_height = s.height_custom | append: 'px'
-    else
-      assign hero_height = 'auto'
-  endcase
-
-  case s.height_mobile
-    when 'small'
-      assign hero_height_mobile = '480px'
-    when 'medium'
-      assign hero_height_mobile = '600px'
-    when 'large'
-      assign hero_height_mobile = '720px'
-    when 'full'
-      assign hero_height_mobile = '100svh'
-    when 'custom'
-      assign hero_height_mobile = s.height_mobile_custom | append: 'px'
-    else
-      assign hero_height_mobile = 'auto'
-  endcase
+  assign height_class = s.height | default: 'auto'
+  assign height_mobile_class = s.height_mobile | default: 'auto'
+  assign banner_custom_style = ''
+  if s.height == 'custom'
+    assign banner_custom_style = '--banner-height: ' | append: s.height_custom | append: 'px;'
+  endif
+  if s.height_mobile == 'custom'
+    assign banner_custom_style = banner_custom_style | append: ' --banner-height-mobile: ' | append: s.height_mobile_custom | append: 'px;'
+  endif
 
   capture content_classes
     render 'section-content', settings: s, output: 'class'
@@ -51,11 +31,11 @@
 -%}
 
 <div
-  class="section hero-banner color-scheme color-{{ s.color_scheme | default: 'scheme-4' }} has-background-media"
+  class="section hero-banner banner--{{ height_class }} banner--mobile-{{ height_mobile_class }} color-scheme color-{{ s.color_scheme | default: 'scheme-4' }} has-background-media"
   data-section-spacing
   {%- if s.stack_layer != blank and s.stack_layer != 'default' %} data-section-layer="{{ s.stack_layer }}"{% endif %}
   data-section-id="{{ section.id }}"
-  style="{{ section_style | strip_newlines | strip }} --hero-height: {{ hero_height }}; --hero-height-mobile: {{ hero_height_mobile }};"
+  style="{{ section_style | strip_newlines | strip }}{{ banner_custom_style }}"
 >
   {% content_for 'block', type: '_hero-media', id: 'hero-banner-media' %}
 
