@@ -182,7 +182,9 @@ export class SmoothScrollbar extends BaseComponent {
       lenis.scrollTo(actual, { immediate: true, force: true });
     };
 
-    adopt();
+    // Not now as well: Lenis has just measured the page and taken the current
+    // scroll position in its constructor, and its classes on <html> since
+    // made a second measure here lay the whole page out again.
     requestAnimationFrame(adopt);
 
     if (document.readyState === 'complete') {

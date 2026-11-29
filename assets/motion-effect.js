@@ -25,8 +25,34 @@ const PREPARE_MARGIN = '150% 0px';
 /** @type {IntersectionObserver|null} */
 let prepareObserver = null;
 
-/** @type {WeakMap<Element, () => void>} */
+/** @type {WeakMap<Element, (onScreen: boolean) => void>} */
 const preparers = new WeakMap();
+
+/**
+ * Hosts that came near, waiting for the next frame, in document order.
+ *
+ * @type {{ host: Element, onScreen: boolean }[]}
+ */
+const due = [];
+
+/** @type {number} */
+let dueFrame = 0;
+
+/**
+ * Share of the viewport height a host must start above to count as on screen
+ * when it is prepared: the engine's reveal root stops 5% short of the bottom.
+ */
+const ON_SCREEN_EDGE = 0.95;
+
+function prepareDue() {
+  dueFrame = 0;
+  for (const { host, onScreen } of due.splice(0)) {
+    const run = preparers.get(host);
+    if (!run) continue;
+    preparers.delete(host);
+    run(onScreen);
+  }
+}
 
 /**
  * Run `prepare` once `host` comes within PREPARE_MARGIN of the viewport. One
@@ -34,8 +60,14 @@ const preparers = new WeakMap();
  * the order they were registered, which is document order, so a parent is
  * still prepared before the hosts inside it.
  *
+ * Preparing writes (split text, resting states), and the engine's own
+ * observers deliver in the same task right after this one, where they read
+ * layout: run straight from here, every load laid the page out on the spot.
+ * On the next frame the writes land before the browser's own layout instead.
+ *
  * @param {Element} host
- * @param {() => void} prepare
+ * @param {(onScreen: boolean) => void} prepare Told whether the host is on
+ *   screen now, from the observer's own measurement.
  * @returns {() => void} Cancel.
  */
 function whenNear(host, prepare) {
@@ -44,10 +76,12 @@ function whenNear(host, prepare) {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         prepareObserver?.unobserve(entry.target);
-        const run = preparers.get(entry.target);
-        preparers.delete(entry.target);
-        run?.();
+        if (!preparers.has(entry.target)) continue;
+        const box = entry.boundingClientRect;
+        const onScreen = box.height > 0 && box.bottom > 0 && box.top < window.innerHeight * ON_SCREEN_EDGE;
+        due.push({ host: entry.target, onScreen });
       }
+      if (due.length > 0 && !dueFrame) dueFrame = requestAnimationFrame(prepareDue);
     },
     { rootMargin: PREPARE_MARGIN }
   );
@@ -176,10 +210,10 @@ export class MotionEffect extends BaseComponent {
     // Held at its resting look (critical-style: data-motion-deferred) until it
     // comes near the viewport; then prepared exactly as before.
     this.setAttribute('data-motion-deferred', '');
-    this.#cancelPrepare = whenNear(this, () => {
+    this.#cancelPrepare = whenNear(this, (onScreen) => {
       this.#cancelPrepare = null;
       this.removeAttribute('data-motion-deferred');
-      if (this.isConnected) this.#setupReveal(effect);
+      if (this.isConnected) this.#setupReveal(effect, onScreen);
     });
   }
 
@@ -201,8 +235,12 @@ export class MotionEffect extends BaseComponent {
 
   /* ------------------------------------------------------------ effects -- ---- */
 
-  /** @param {string} effect */
-  #setupReveal(effect) {
+  /**
+   * @param {string} effect
+   * @param {boolean} [onScreen] On screen as it is prepared: it rests at the
+   *   engine's faint opacity rather than 0 (see `faint` in motion-engine.js).
+   */
+  #setupReveal(effect, onScreen = false) {
     const preset = getPreset(effect);
 
     if (!preset) {
@@ -236,7 +274,8 @@ export class MotionEffect extends BaseComponent {
       rootMargin: this.dataset.rootMargin,
       easing: this.dataset.easing ? EASING[this.dataset.easing] || this.dataset.easing : undefined,
       once: this.dataset.once !== 'false',
-      loadCascade: this.dataset.loadCascade !== 'false'
+      loadCascade: this.dataset.loadCascade !== 'false',
+      faint: onScreen
     });
   }
 

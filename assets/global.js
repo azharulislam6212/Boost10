@@ -24,6 +24,13 @@ import '@theme/modules';
 import '@theme/motion-effect';
 import '@theme/scrollbar';
 
+/**
+ * The viewport, read before this module's components set up and write:
+ * the sticky header's measure below then reads the same layout instead of
+ * laying the page out again, and boot() only writes. See publishViewport.
+ */
+const initialViewport = readViewport();
+
 /* ==========================================================================
    Lazy module map
    ========================================================================== */
@@ -639,10 +646,24 @@ defineComponent('cookie-banner', CookieBanner);
    Boot
    ========================================================================== */
 
-/** Publish viewport measurements that CSS cannot compute on its own. */
-function publishViewport() {
-  setCssVar('--viewport-height', `${window.innerHeight}px`);
-  setCssVar('--scrollbar-width', `${window.innerWidth - document.documentElement.clientWidth}px`);
+/** @returns {{ height: number, scrollbar: number }} */
+function readViewport() {
+  return {
+    height: window.innerHeight,
+    scrollbar: window.innerWidth - document.documentElement.clientWidth
+  };
+}
+
+/**
+ * Publish viewport measurements that CSS cannot compute on its own. Every
+ * read comes before the writes: writing a variable on <html> first made the
+ * `clientWidth` read after it lay the whole page out again.
+ *
+ * @param {{ height: number, scrollbar: number }} [viewport] Read beforehand.
+ */
+function publishViewport(viewport = readViewport()) {
+  setCssVar('--viewport-height', `${viewport.height}px`);
+  setCssVar('--scrollbar-width', `${viewport.scrollbar}px`);
 }
 
 /**
@@ -661,9 +682,9 @@ function onOverlayClose(event) {
 function boot() {
   document.documentElement.setAttribute('data-direction', isRTL() ? 'rtl' : 'ltr');
 
-  publishViewport();
-  window.addEventListener('resize', debounce(publishViewport, 150), { passive: true });
-  window.addEventListener('orientationchange', publishViewport, { passive: true });
+  publishViewport(initialViewport);
+  window.addEventListener('resize', debounce(() => publishViewport(), 150), { passive: true });
+  window.addEventListener('orientationchange', () => publishViewport(), { passive: true });
 
   loadModulesFor();
 

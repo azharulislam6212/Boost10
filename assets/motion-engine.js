@@ -65,6 +65,12 @@ const LOAD_SPLIT_SPREAD = 700;
 /** Share of a heading cluster's hold kept for the first view. */
 const LOAD_HOLD_SCALE = 0.5;
 
+/**
+ * The resting opacity of a reveal that is on screen when it is prepared: as
+ * invisible as 0, but painted. Matches the critical stylesheet's arm hold.
+ */
+const FAINT_OPACITY = 0.01;
+
 /* ==========================================================================
    Preset registry
    ========================================================================== */
@@ -630,6 +636,9 @@ let documentHeight = 0;
 let documentHeightObserver = null;
 
 function checkScrollFloor() {
+  // Not measured yet: the ResizeObserver reports the height after the next
+  // layout and checks again then.
+  if (documentHeight === 0) return;
   const atEnd = window.innerHeight + window.scrollY >= documentHeight - 2;
   if (!atEnd) return;
 
@@ -658,7 +667,12 @@ function startFloorListener() {
     });
   };
 
-  documentHeight = document.documentElement.scrollHeight;
+  // No height read here. The first reveal starts this listener right after
+  // the page's first-view reveals have split their text and written their
+  // resting states, and reading `scrollHeight` then laid the whole page out
+  // on the spot. A ResizeObserver always reports once when it starts,
+  // after the browser's own layout, and the height is read there instead.
+  documentHeight = 0;
   documentHeightObserver = new ResizeObserver(() => {
     documentHeight = document.documentElement.scrollHeight;
     onScroll();
@@ -801,6 +815,8 @@ function camelToKebab(value) {
  * @param {string} [options.rootMargin]
  * @param {boolean} [options.once=true]
  * @param {boolean} [options.loadCascade=true] Stagger elements already visible at load.
+ * @param {boolean} [options.faint=false] The element is on screen now: rest at
+ *   FAINT_OPACITY instead of 0, so the browser counts what is in it as painted.
  * @param {() => void} [options.onReveal]
  * @returns {() => void} Cancel a pending reveal and restore the element.
  */
@@ -833,6 +849,15 @@ export function reveal(element, options = {}) {
     distance: options.distance,
     rtl: isRTL()
   });
+
+  // On screen at the first paint: wait and start at FAINT_OPACITY rather than
+  // 0. It looks the same, but the browser does not count an opacity-0 image
+  // as painted, so an image here that loaded while its entrance waited only
+  // became the page's LCP once the entrance showed it, seconds later under a
+  // busy main thread. The preset, its timing and its motion are unchanged.
+  if (options.faint && Number(keyframes[0]?.opacity) === 0) {
+    keyframes[0] = { ...keyframes[0], opacity: FAINT_OPACITY };
+  }
 
   const restingState = keyframes[0];
 
@@ -1612,7 +1637,10 @@ export function parallax(element, { speed = 0.2, axis = 'y', max = 120 } = {}) {
     });
   };
 
-  measure();
+  // The first measurement comes from the ResizeObserver below, which always
+  // reports once when it starts, right after the browser's own layout.
+  // Measured here, at setup, it laid the page out on the spot, between the
+  // writes of the hosts set up before it. `update` waits for it.
   element.style.setProperty('will-change', 'transform');
 
   let unsubscribe = null;
@@ -1629,7 +1657,15 @@ export function parallax(element, { speed = 0.2, axis = 'y', max = 120 } = {}) {
   );
   visibility.observe(element.parentElement ?? element);
 
-  const resizeObserver = new ResizeObserver(remeasure);
+  const resizeObserver = new ResizeObserver(() => {
+    if (bounds) {
+      remeasure();
+      return;
+    }
+    measure();
+    // On screen already, and the ticker may have run before this: place it now.
+    if (unsubscribe) update(window.scrollY);
+  });
   resizeObserver.observe(element);
   window.addEventListener('resize', remeasure, { passive: true });
 
@@ -1744,7 +1780,10 @@ export function marquee(track, { speed = 60, direction = 'left', pauseOnHover = 
     if (paused) animation.pause();
   };
 
-  start();
+  // The first build runs from the ResizeObserver below, not here: it reads
+  // widths, and at setup that laid the page out on the spot. The observer
+  // always reports once when it starts, after layout and before that frame
+  // is painted, so the first paint still shows the full, moving track.
 
   const onEnter = () => {
     paused = true;
@@ -1764,7 +1803,8 @@ export function marquee(track, { speed = 60, direction = 'left', pauseOnHover = 
     container.addEventListener('focusout', onLeave);
   }
 
-  let lastWidth = container.offsetWidth;
+  /** -1 until the first build. */
+  let lastWidth = -1;
   observer = new ResizeObserver(() => {
     const width = container.offsetWidth;
     if (width === lastWidth) return;
@@ -1775,7 +1815,9 @@ export function marquee(track, { speed = 60, direction = 'left', pauseOnHover = 
 
   let destroyed = false;
   document.fonts?.ready.then(() => {
-    if (!destroyed && document.fonts.status === 'loaded') start();
+    // Before the first build there is nothing to redo: it measures with
+    // whatever fonts are in by then.
+    if (!destroyed && lastWidth !== -1 && document.fonts.status === 'loaded') start();
   });
 
   return {

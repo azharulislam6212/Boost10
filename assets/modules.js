@@ -328,7 +328,13 @@ export class FooterColumns extends AccordionElement {
 
   setup() {
     super.setup();
-    this.#measure();
+
+    // No measure here: the ResizeObserver below reports once as it starts and
+    // measures on the next frame. Measured here as well, the footer wrote its
+    // grid and read it back while the rest of the page was still setting up,
+    // laying the whole page out twice for a panel at the bottom of it.
+    // Without ResizeObserver it is measured on the next frame all the same.
+    if (typeof ResizeObserver !== 'function') this.#schedule(true);
 
     this.#watcher = new MutationObserver(() => this.#schedule(true));
     this.#watcher.observe(this, {
