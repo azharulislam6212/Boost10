@@ -232,16 +232,23 @@ export class StickyHeader extends BaseComponent {
   /* ---------------------------------------------------------- internals -- ---- */
 
   #measure() {
-    setCssVar('--header-height', `${this.offsetHeight}px`);
-
+    // Every read first, then every write. Each of these variables sits on
+    // <html>, so writing one invalidates the whole page's styles, and a read
+    // after it forced a full style and layout pass — three or four of them per
+    // measure on a long page. None of the variables changes a height read
+    // here, so reading first gives the same values.
+    const height = this.offsetHeight;
     const announcement = document.querySelector('[data-announcement-bar]');
-    if (announcement instanceof HTMLElement) {
-      setCssVar('--announcement-height', `${announcement.offsetHeight}px`);
-    }
+    const announcementHeight = announcement instanceof HTMLElement ? announcement.offsetHeight : null;
+    const stickyOffset = this.#stickyOffset();
+    const above = this.#offsetAbove();
 
-    setCssVar('--header-sticky-offset', `${this.#stickyOffset()}px`);
-    this.#pinPoint = this.#offsetAbove() + this.offsetHeight;
-    setCssVar('--header-offset-above', `${this.#pinPoint - this.offsetHeight}px`);
+    this.#pinPoint = above + height;
+
+    setCssVar('--header-height', `${height}px`);
+    if (announcementHeight !== null) setCssVar('--announcement-height', `${announcementHeight}px`);
+    setCssVar('--header-sticky-offset', `${stickyOffset}px`);
+    setCssVar('--header-offset-above', `${above}px`);
   }
 
   /**

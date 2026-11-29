@@ -30,11 +30,17 @@ const nearby =
   typeof IntersectionObserver === 'function'
     ? new IntersectionObserver(
         (entries) => {
+          /** @type {Element[]} */
+          const woken = [];
           for (const entry of entries) {
             if (!entry.isIntersecting) continue;
             nearby?.unobserve(entry.target);
-            wakers.get(entry.target)?.();
+            if (!wakers.has(entry.target)) continue;
+            wakers.delete(entry.target);
+            woken.push(entry.target);
           }
+          // Started together, so their layout reads share one layout pass.
+          if (woken.length) CarouselSlider.wakeAll(woken);
         },
         { rootMargin: '100% 0px' }
       )
@@ -282,10 +288,7 @@ export class CarouselSlider extends BaseComponent {
       this.#near = true;
       this.#sync();
     } else {
-      wakers.set(this, () => {
-        this.#near = true;
-        this.#sync();
-      });
+      wakers.set(this, true);
       nearby.observe(this);
     }
   }
@@ -473,11 +476,60 @@ export class CarouselSlider extends BaseComponent {
       return;
     }
 
+    this.#beginStart();
+    this.#measure();
+    this.#finishStart();
+  }
+
+  /**
+   * Start several carousels that came near at the same time. Each start
+   * writes (attributes, clones), reads (slide positions), then writes again;
+   * run one carousel after another, every read had to lay the page out again
+   * for the previous carousel's writes. Phased across all of them, the page
+   * is laid out once: read every slide count, build every track, measure
+   * every track, then finish every start.
+   *
+   * @param {Element[]} elements
+   */
+  static wakeAll(elements) {
+    /** @type {CarouselSlider[]} */
+    const starting = [];
+
+    for (const element of elements) {
+      if (!(element instanceof CarouselSlider) || !element.isConnected) continue;
+      element.#near = true;
+
+      if (!element.#shouldRun) {
+        element.#stop();
+      } else if (element.running) {
+        element.#refit();
+      } else if (element.track) {
+        starting.push(element);
+      }
+    }
+
+    const perViews = starting.map((carousel) => carousel.#readPerView());
+    starting.forEach((carousel, index) => carousel.#beginStart(perViews[index]));
+    starting.forEach((carousel) => carousel.#measure());
+    starting.forEach((carousel) => carousel.#finishStart());
+  }
+
+  /**
+   * The writes that begin a start: direction, running state, slides and clones.
+   *
+   * @param {number} [perView] Read beforehand when starting in a batch.
+   */
+  #beginStart(perView) {
     this.setAttribute('data-direction', this.direction);
     this.setAttribute('data-running', '');
 
-    this.#build();
-    this.#measure();
+    this.#build(perView);
+  }
+
+  /** Everything after the measure: track focus, controls, first position, autoplay. */
+  #finishStart() {
+    const track = this.track;
+    if (!track) return;
 
     if (this.options.keyboard !== false && !track.hasAttribute('tabindex')) {
       track.setAttribute('tabindex', '0');
@@ -548,7 +600,8 @@ export class CarouselSlider extends BaseComponent {
    * clones if the options ask for one and there are enough slides to make it
    * coherent.
    */
-  #build() {
+  /** @param {number} [perView] Slides per view, when it was read beforehand. */
+  #build(perView = this.#readPerView()) {
     const track = this.track;
 
     this.#removeClones();
@@ -566,7 +619,7 @@ export class CarouselSlider extends BaseComponent {
       }
     });
 
-    this.#perView = this.#readPerView();
+    this.#perView = perView;
     const locked = total <= Math.floor(this.#perView) || total < 2;
     this.toggleAttribute('data-locked', locked);
 
