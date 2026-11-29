@@ -56,7 +56,6 @@ export class CartItems extends BaseComponent {
         const current = this.#lineFor(item.key) || line;
         this.#setLineError(current, message);
         this.#selectorFor(current)?.setValue(item.quantity, { silent: true });
-        await this.#toast(message);
       }
     } catch (error) {
       if (error?.name === 'AbortError') return;
@@ -67,7 +66,6 @@ export class CartItems extends BaseComponent {
 
       this.#setLineError(line, message);
       if (Number.isFinite(previous)) this.#selectorFor(line)?.setValue(previous, { silent: true });
-      if (!document.querySelector('cart-drawer')) await this.#toast(message);
     } finally {
       this.#setLineBusy(this.#lineFor(key) || line, false);
     }
@@ -130,12 +128,6 @@ export class CartItems extends BaseComponent {
    */
   #selectorFor(line) {
     return /** @type {any} */ (line?.querySelector('quantity-selector')) || null;
-  }
-
-  /** @param {string} message */
-  async #toast(message) {
-    const { toast } = await import('@theme/toast');
-    toast(message, { type: 'error' });
   }
 
   /**

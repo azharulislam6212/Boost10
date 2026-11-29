@@ -98,6 +98,8 @@ export class VariantPicker extends BaseComponent {
     const input = group.querySelector(`input[value="${CSS.escape(value)}"]`);
     if (input instanceof HTMLInputElement) {
       input.checked = true;
+      // A `<custom-select>` trigger shows the value; checking a radio fires no change.
+      input.closest('custom-select')?.sync?.();
     } else {
       const select = group.querySelector('select');
       if (select instanceof HTMLSelectElement) select.value = value;

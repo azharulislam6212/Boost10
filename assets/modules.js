@@ -882,4 +882,127 @@ export class ShareButton extends BaseComponent {
 
 defineComponent('share-button', ShareButton);
 
-export default { AccordionElement, TabsElement, ShowMore, DeferredMedia, ShareButton };
+/* ==========================================================================
+   <custom-select>
+   ========================================================================== */
+
+/**
+ * The custom dropdown from `snippets/custom-select.liquid`. `<details>` opens
+ * and closes it on its own and each `<li>` holds a radio, so forms and other
+ * scripts read it like radio buttons. This adds what a dropdown is expected
+ * to do: close on pick, outside click, Escape and Tab, and keep the trigger
+ * showing the chosen value.
+ */
+export class CustomSelect extends BaseComponent {
+  static requiredRefs = ['details', 'trigger', 'value'];
+
+  setup() {
+    const { details } = this.refs;
+
+    this.on(this, 'change', () => this.sync());
+    this.on(details, 'toggle', this.#onToggle);
+    this.on(this, 'keydown', this.#onKeydown);
+    this.on(this, 'focusout', this.#onFocusOut);
+
+    // A pointer pick closes the list. Arrow keys also fire `click` on the
+    // radio they land on, but never on the label, so browsing stays open.
+    this.delegate('click', '.custom-select__option', () => this.#closeAfterPick());
+
+    this.on(document, 'pointerdown', (event) => {
+      if (details.open && event.target instanceof Node && !this.contains(event.target)) this.close();
+    });
+  }
+
+  /* --------------------------------------------------------- public API -- ---- */
+
+  /** @returns {HTMLInputElement|null} */
+  get checkedInput() {
+    const input = this.querySelector('input[type="radio"]:checked');
+    return input instanceof HTMLInputElement ? input : null;
+  }
+
+  /** @returns {string} The chosen value, or '' when none is checked. */
+  get value() {
+    return this.checkedInput?.value ?? '';
+  }
+
+  /**
+   * Check a value. Fires `change` like a person picking it would.
+   *
+   * @param {string} value
+   * @returns {boolean} True when the value exists.
+   */
+  select(value) {
+    const input = this.querySelector(`input[type="radio"][value="${CSS.escape(value)}"]`);
+    if (!(input instanceof HTMLInputElement)) return false;
+
+    if (!input.checked) {
+      input.checked = true;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    return true;
+  }
+
+  /** Show the checked value on the trigger. Call after checking a radio from code. */
+  sync() {
+    const input = this.checkedInput;
+    if (!input) return;
+
+    const text = input.labels?.[0]?.querySelector('.custom-select__label')?.textContent;
+    this.refs.value.textContent = text?.trim() || input.value;
+  }
+
+  /** @param {Object} [options] @param {boolean} [options.focus=false] Return focus to the trigger. */
+  close({ focus = false } = {}) {
+    this.refs.details.open = false;
+    if (focus) this.refs.trigger.focus({ preventScroll: true });
+  }
+
+  /* ---------------------------------------------------------- internals -- ---- */
+
+  /** Opening moves focus onto the chosen value, so arrow keys work straight away. */
+  #onToggle = () => {
+    if (!this.refs.details.open) return;
+    (this.checkedInput || this.querySelector('input[type="radio"]'))?.focus({ preventScroll: true });
+  };
+
+  /** Let the change land first, then close. */
+  #closeAfterPick() {
+    requestAnimationFrame(() => this.close({ focus: true }));
+  }
+
+  /** @param {KeyboardEvent} event */
+  #onKeydown = (event) => {
+    if (!this.refs.details.open) return;
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.close({ focus: true });
+      return;
+    }
+
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.type !== 'radio') return;
+
+    if (event.key === 'Enter') {
+      // Enter on a radio would submit the form it belongs to.
+      event.preventDefault();
+      this.select(input.value);
+      this.close({ focus: true });
+    } else if (event.key === ' ') {
+      this.#closeAfterPick();
+    }
+  };
+
+  /** Tabbing out of an open list closes it. @param {FocusEvent} event */
+  #onFocusOut = (event) => {
+    if (!this.refs.details.open) return;
+    if (!(event.relatedTarget instanceof Node) || this.contains(event.relatedTarget)) return;
+
+    this.close();
+  };
+}
+
+defineComponent('custom-select', CustomSelect);
+
+export default { AccordionElement, TabsElement, ShowMore, DeferredMedia, ShareButton, CustomSelect };

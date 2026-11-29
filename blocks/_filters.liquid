@@ -11,13 +11,29 @@
   if layout == 'inherit' or layout == blank
     assign layout = settings.facets_layout
   endif
+
+  assign enable_filtering = block.settings.enable_filtering
+  assign enable_sorting = block.settings.enable_sorting
+
+  # Both off: render nothing, and the toolbar hides its Filter button (CSS :has).
+  assign has_controls = false
+  if results_set and enable_filtering
+    assign has_controls = true
+  elsif results_set and enable_sorting
+    assign has_controls = true
+  endif
 -%}
 
-{%- if results_set -%}
+{%- if has_controls -%}
   <div class="collection-filters collection-filters--{{ layout }}" {{ block.shopify_attributes }}>
     {%- if layout == 'sidebar' -%}
       <aside class="collection-filters__sidebar" aria-label="{{ 'products.facets.title' | t }}">
-        {% render 'facets', results: results_set, section: section, context: 'sidebar' %}
+        {% render 'facets',
+           results: results_set,
+           section: section,
+           context: 'sidebar',
+           enable_filtering: enable_filtering,
+           enable_sorting: enable_sorting %}
       </aside>
     {%- endif -%}
 
@@ -27,7 +43,7 @@
       data-placement="start"
     >
       <dialog class="drawer__dialog" data-ref="dialog" aria-label="{{ 'products.facets.filter_and_sort' | t }}">
-        <div class="drawer__panel" data-ref="panel">
+        <div class="drawer__content" data-ref="content">
           <header class="drawer__header">
             <h2 class="drawer__title visually-hidden">{{ 'products.facets.filter_and_sort' | t }}</h2>
             {%- liquid
@@ -45,7 +61,12 @@
           </header>
 
           <div class="drawer__body" data-ref="body" data-lenis-prevent>
-            {% render 'facets', results: results_set, section: section, context: 'drawer' %}
+            {% render 'facets',
+               results: results_set,
+               section: section,
+               context: 'drawer',
+               enable_filtering: enable_filtering,
+               enable_sorting: enable_sorting %}
           </div>
 
           <footer class="drawer__footer">
@@ -67,6 +88,18 @@
   "name": "t:blocks.filters.name",
   "tag": null,
   "settings": [
+    {
+      "type": "checkbox",
+      "id": "enable_filtering",
+      "label": "t:blocks.filters.settings.enable_filtering.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_sorting",
+      "label": "t:blocks.filters.settings.enable_sorting.label",
+      "default": true
+    },
     {
       "type": "select",
       "id": "layout",

@@ -126,7 +126,7 @@ export class Overlay extends BaseComponent {
 
     this.setAttribute('data-state', 'open');
 
-    this.#releaseFocus = trapFocus(this.refs.panel || this.refs.dialog, {
+    this.#releaseFocus = trapFocus(this.refs.content || this.refs.dialog, {
       initialFocus: this.#initialFocusTarget()
     });
 
@@ -187,18 +187,18 @@ export class Overlay extends BaseComponent {
    * animation is still settling: reversing an already-running animation can
    * briefly expose the CSS transform and makes the panel appear to jump.
    */
-  #cancelPanelAnimations() {
-    if (!(this.refs.panel instanceof HTMLElement)) return;
-    for (const animation of this.refs.panel.getAnimations()) animation.cancel();
+  #cancelContentAnimations() {
+    if (!(this.refs.content instanceof HTMLElement)) return;
+    for (const animation of this.refs.content.getAnimations()) animation.cancel();
   }
 
   /** @returns {Promise<void>|undefined} */
   async animateIn() {
-    if (prefersReducedMotion() || !this.refs.panel) return undefined;
+    if (prefersReducedMotion() || !this.refs.content) return undefined;
 
-    this.#cancelPanelAnimations();
+    this.#cancelContentAnimations();
 
-    const animation = this.refs.panel.animate(this.enterKeyframes(), {
+    const animation = this.refs.content.animate(this.enterKeyframes(), {
       duration: this.enterDuration,
       easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
       fill: 'both'
@@ -211,11 +211,11 @@ export class Overlay extends BaseComponent {
 
   /** @returns {Promise<void>|undefined} */
   async animateOut() {
-    if (prefersReducedMotion() || !this.refs.panel) return undefined;
+    if (prefersReducedMotion() || !this.refs.content) return undefined;
 
-    this.#cancelPanelAnimations();
+    this.#cancelContentAnimations();
 
-    const animation = this.refs.panel.animate(this.enterKeyframes().slice().reverse(), {
+    const animation = this.refs.content.animate(this.enterKeyframes().slice().reverse(), {
       duration: this.exitDuration,
       easing: 'cubic-bezier(0.76, 0, 0.24, 1)',
       fill: 'both'

@@ -230,7 +230,7 @@ export class ProductCompare extends BaseComponent {
     if (handles.length === 0) return false;
     if (key === this.#rendered) return true;
 
-    const target = this.refs.content;
+    const target = this.refs.results;
     if (!(target instanceof HTMLElement)) return false;
 
     this.#request?.abort();

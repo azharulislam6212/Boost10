@@ -1,0 +1,66 @@
+{% doc %}
+  A custom dropdown built from a `<ul>` of radios — a styled stand-in for a
+  `<select>` that works with any form. `<details>` opens and closes it without
+  JavaScript; `<custom-select>` (modules.js) adds closing on pick, outside
+  click, Escape and Tab, and keeps the trigger showing the chosen value.
+
+  Each value is a real radio named `name`, so the form submits it and any
+  script reads it with `input:checked`, the same as radio buttons.
+
+  @param {string} id - Unique on the page; prefixes every input id
+  @param {string} name - The field name the form submits
+  @param {string[]} values - The values to choose from (product option values work too)
+  @param {string} label - Accessible name, e.g. the option name
+  @param {string} [selected] - The value checked on load. Default: the first value
+  @param {string[]} [labels] - Display text per value, same order as `values`. Default: the value itself
+  @param {string} [form] - Id of the form the inputs belong to, when they sit outside it
+  @param {string} [class] - Extra class on `<custom-select>`
+
+  @example
+    {% render 'custom-select',
+       id: 'ProductSize',
+       name: 'Size',
+       values: option.values,
+       selected: option.selected_value,
+       label: option.name,
+       form: form_id %}
+{% enddoc %}
+
+{%- liquid
+  assign selected_value = selected | default: values.first
+-%}
+
+<custom-select class="custom-select{% if class != blank %} {{ class }}{% endif %}">
+  <details class="custom-select__details" data-ref="details">
+    <summary class="custom-select__trigger" data-ref="trigger">
+      <span class="visually-hidden">{{ label }}:</span>
+      <span class="custom-select__value" data-ref="value">
+        {%- for value in values -%}
+          {%- if value == selected_value -%}{{ labels[forloop.index0] | default: value }}{%- endif -%}
+        {%- endfor -%}
+      </span>
+      {% render 'icon', icon: 'chevron-down', size: 16 %}
+    </summary>
+
+    <ul class="custom-select__list" role="list" data-lenis-prevent>
+      {%- for value in values -%}
+        {%- assign input_id = id | append: '-' | append: forloop.index -%}
+        <li class="custom-select__item">
+          <input
+            type="radio"
+            class="visually-hidden"
+            id="{{ input_id }}"
+            name="{{ name | escape }}"
+            value="{{ value | escape }}"
+            {% if form != blank %}form="{{ form }}"{% endif %}
+            {% if value == selected_value %}checked{% endif %}
+          >
+          <label class="custom-select__option" for="{{ input_id }}">
+            <span class="custom-select__label">{{ labels[forloop.index0] | default: value }}</span>
+            {% render 'icon', icon: 'check', size: 12 %}
+          </label>
+        </li>
+      {%- endfor -%}
+    </ul>
+  </details>
+</custom-select>

@@ -1,7 +1,7 @@
 /**
- * `<promo-popup>` — the newsletter and discount overlay.
+ * `<promo-modal>` — the newsletter and discount overlay.
  *
- * @module @theme/promo-popup
+ * @module @theme/promo-modal
  */
 
 import { defineComponent } from '@theme/component';
@@ -10,15 +10,15 @@ import { cart } from '@theme/cart-drawer';
 import { storage, themeString, announce, announceUrgent, isTouchDevice, debounce, isDesignMode } from '@theme/utilities';
 
 /** Storage key, namespaced per shop by `storage`. */
-const SEEN_KEY = 'promo-popup-seen';
+const SEEN_KEY = 'promo-modal-seen';
 
-/** Page views before a popup may appear at all. */
+/** Page views before a modal may appear at all. */
 const MIN_PAGE_VIEWS = 2;
 
 /** Storage key for the counter above. */
 const VIEWS_KEY = 'page-views';
 
-export class PromoPopup extends ModalDialog {
+export class PromoModal extends ModalDialog {
   /** @type {number|null} */
   #timer = null;
 
@@ -81,7 +81,7 @@ export class PromoPopup extends ModalDialog {
   }
 
   /**
-   * Whether this visitor should see the popup at all.
+   * Whether this visitor should see the modal at all.
    *
    * @returns {boolean}
    */
@@ -98,7 +98,7 @@ export class PromoPopup extends ModalDialog {
   }
 
   /**
-   * Show the popup and record that it was shown.
+   * Show the modal and record that it was shown.
    *
    * @returns {Promise<void>}
    */
@@ -111,7 +111,7 @@ export class PromoPopup extends ModalDialog {
     await this.open();
   }
 
-  /** The theme editor: selecting the popup's section opens it for editing. */
+  /** The theme editor: selecting the modal's section opens it for editing. */
   sectionSelected() {
     this.open();
   }
@@ -214,6 +214,6 @@ export class PromoPopup extends ModalDialog {
   }
 }
 
-defineComponent('promo-popup', PromoPopup);
+defineComponent('promo-modal', PromoModal);
 
-export default PromoPopup;
+export default PromoModal;

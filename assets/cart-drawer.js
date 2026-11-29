@@ -471,21 +471,12 @@ export const cart = {
       return;
     }
 
-    const drawer = behaviour === 'notification' ? null : document.querySelector('cart-drawer');
+    const drawer = document.querySelector('cart-drawer');
 
     const covering = [...document.querySelectorAll('[data-state="open"], [data-state="opening"]')].filter(
       (overlay) => overlay !== drawer && overlay instanceof Overlay && overlay.overlayType !== 'cart'
     );
     await Promise.all(covering.map((overlay) => overlay.close()));
-
-    if (behaviour === 'notification') {
-      const { toast } = await import('@theme/toast');
-      toast(themeString('addedToCart', ''), {
-        type: 'success',
-        action: { label: themeString('viewCart', ''), href: getRoute('cartUrl') }
-      });
-      return;
-    }
 
     if (!drawer?.open) {
       window.location.href = getRoute('cart');
@@ -515,8 +506,6 @@ export class CartDrawer extends DrawerComponent {
     cart.state = window.Theme?.cart ?? cart.state;
 
     this.on(document, 'submit', this.#onQuickAdd);
-
-    this.on(document, EVENTS.CART_ERROR, this.#onCartError);
   }
 
   /** The theme editor: selecting the cart drawer's section opens it for editing. */
@@ -606,12 +595,6 @@ export class CartDrawer extends DrawerComponent {
     } catch {} finally {
       button?.removeAttribute('aria-busy');
     }
-  };
-
-  /** @param {CustomEvent} event */
-  #onCartError = async (event) => {
-    const { toast } = await import('@theme/toast');
-    toast(event.detail?.message || themeString('cartError', ''), { type: 'error' });
   };
 }
 

@@ -106,7 +106,7 @@ const LAZY_MODULES = [
     specifier: '@theme/recently-viewed',
     tags: ['recently-viewed']
   },
-  { specifier: '@theme/promo-popup', tags: ['promo-popup'] },
+  { specifier: '@theme/promo-modal', tags: ['promo-modal'] },
   { specifier: '@theme/store-locator', tags: ['store-locator', 'store-map'] }
 ];
 

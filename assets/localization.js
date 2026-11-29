@@ -8,10 +8,10 @@ import { BaseComponent, defineComponent } from '@theme/component';
 import { debounce, themeString, announce, getFocusableElements } from '@theme/utilities';
 
 export class LocalizationForm extends BaseComponent {
-  static requiredRefs = ['trigger', 'panel'];
+  static requiredRefs = ['trigger', 'content'];
 
   setup() {
-    this.refs.panel.removeAttribute('hidden');
+    this.refs.content.removeAttribute('hidden');
 
     this.close();
 
@@ -45,7 +45,7 @@ export class LocalizationForm extends BaseComponent {
       this.refs.filter.closest('[data-filter-wrapper]')?.removeAttribute('hidden');
     }
 
-    this.on(this.refs.panel, 'keydown', this.#onPanelKeydown);
+    this.on(this.refs.content, 'keydown', this.#onContentKeydown);
   }
 
   /* --------------------------------------------------------- public API -- ---- */
@@ -78,8 +78,8 @@ export class LocalizationForm extends BaseComponent {
     }
 
     this.setAttribute('data-open', '');
-    this.refs.panel.removeAttribute('inert');
-    this.refs.panel.removeAttribute('aria-hidden');
+    this.refs.content.removeAttribute('inert');
+    this.refs.content.removeAttribute('aria-hidden');
     this.refs.trigger.setAttribute('aria-expanded', 'true');
 
     const first = this.refs.filter instanceof HTMLElement ? this.refs.filter : this.#selectedOption();
@@ -92,8 +92,8 @@ export class LocalizationForm extends BaseComponent {
     this.removeAttribute('data-open');
     this.refs.trigger.setAttribute('aria-expanded', 'false');
 
-    this.refs.panel.setAttribute('inert', '');
-    this.refs.panel.setAttribute('aria-hidden', 'true');
+    this.refs.content.setAttribute('inert', '');
+    this.refs.content.setAttribute('aria-hidden', 'true');
   }
 
   toggle() {
@@ -147,7 +147,7 @@ export class LocalizationForm extends BaseComponent {
   }
 
   /** @param {KeyboardEvent} event */
-  #onPanelKeydown = (event) => {
+  #onContentKeydown = (event) => {
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
 
     const options = this.visibleOptions;
