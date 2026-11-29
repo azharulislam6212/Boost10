@@ -13,6 +13,55 @@ import { isDesignMode } from '@theme/utilities';
 const CONTINUOUS = new Set(['parallax', 'marquee']);
 
 /**
+ * How far from the viewport a reveal is prepared. Preparing one splits its
+ * text and writes every piece's starting state; done for the whole page at
+ * load that was thousands of elements of DOM and style work before anything
+ * far down could be seen. Content is prepared once it comes this close, in
+ * either direction, so it is ready long before it can scroll into view and
+ * the animation itself is unchanged.
+ */
+const PREPARE_MARGIN = '150% 0px';
+
+/** @type {IntersectionObserver|null} */
+let prepareObserver = null;
+
+/** @type {WeakMap<Element, () => void>} */
+const preparers = new WeakMap();
+
+/**
+ * Run `prepare` once `host` comes within PREPARE_MARGIN of the viewport. One
+ * shared observer: no layout is read per host, and hosts are handed back in
+ * the order they were registered, which is document order, so a parent is
+ * still prepared before the hosts inside it.
+ *
+ * @param {Element} host
+ * @param {() => void} prepare
+ * @returns {() => void} Cancel.
+ */
+function whenNear(host, prepare) {
+  prepareObserver ??= new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        prepareObserver?.unobserve(entry.target);
+        const run = preparers.get(entry.target);
+        preparers.delete(entry.target);
+        run?.();
+      }
+    },
+    { rootMargin: PREPARE_MARGIN }
+  );
+
+  preparers.set(host, prepare);
+  prepareObserver.observe(host);
+
+  return () => {
+    preparers.delete(host);
+    prepareObserver?.unobserve(host);
+  };
+}
+
+/**
  * True once the Theme Editor preview has finished its first load. Anything that
  * connects after that is a section the editor re-rendered.
  *
@@ -55,6 +104,9 @@ export class MotionEffect extends BaseComponent {
 
   /** @type {{ destroy: () => void, play?: () => void, pause?: () => void }|null} */
   #instance = null;
+
+  /** Cancels a reveal still waiting to be prepared. @type {(() => void)|null} */
+  #cancelPrepare = null;
 
   /** True inside `replay()`, which always animates. @type {boolean} */
   #replaying = false;
@@ -114,7 +166,21 @@ export class MotionEffect extends BaseComponent {
       return;
     }
 
-    this.#setupReveal(effect);
+    // Replays and the theme editor run at once, exactly as before; so does a
+    // page without motion, which only marks its content revealed.
+    if (this.#replaying || isDesignMode() || !motionEnabled()) {
+      this.#setupReveal(effect);
+      return;
+    }
+
+    // Held at its resting look (critical-style: data-motion-deferred) until it
+    // comes near the viewport; then prepared exactly as before.
+    this.setAttribute('data-motion-deferred', '');
+    this.#cancelPrepare = whenNear(this, () => {
+      this.#cancelPrepare = null;
+      this.removeAttribute('data-motion-deferred');
+      if (this.isConnected) this.#setupReveal(effect);
+    });
   }
 
   teardown() {
@@ -288,6 +354,10 @@ export class MotionEffect extends BaseComponent {
   }
 
   #teardownEffect() {
+    this.#cancelPrepare?.();
+    this.#cancelPrepare = null;
+    this.removeAttribute('data-motion-deferred');
+
     this.#cancelReveal?.();
     this.#cancelReveal = null;
 

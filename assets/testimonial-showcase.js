@@ -146,9 +146,31 @@ export class TestimonialShowcase extends BaseComponent {
   /** @type {IntersectionObserver|null} */
   #visibility = null;
 
+  /** Waits for the section to come near the viewport before building lanes. @type {IntersectionObserver|null} */
+  #near = null;
+
+  /** Whether the lanes have been measured, cloned and started. */
+  #built = false;
+
   setup() {
     this.#lanes = [...this.querySelectorAll('[data-showcase-lane]')].map((element) => new Lane(/** @type {HTMLElement} */ (element)));
-    this.#restart();
+
+    // Building a lane measures it and clones its cards until it covers twice
+    // its height, and every measure after a clone forces a full page layout.
+    // Done at load for a section far down the page, that was work before
+    // anything of it could be seen. It is built once it comes within a screen
+    // and a half of the viewport, long before it scrolls into view.
+    this.#near = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        this.#near?.disconnect();
+        this.#near = null;
+        this.#built = true;
+        this.#restart();
+      },
+      { rootMargin: '150% 0px' }
+    );
+    this.#near.observe(this);
 
     for (const lane of this.#lanes) {
       this.on(lane.element, 'pointerenter', () => lane.hold('pointer'));
@@ -169,7 +191,8 @@ export class TestimonialShowcase extends BaseComponent {
     );
     this.#lanes.forEach((lane) => this.#visibility?.observe(lane.element));
 
-    let width = this.offsetWidth;
+    // Seeded by the observer's first callback, not by a layout read here.
+    let width = -1;
     this.#resize = new ResizeObserver(() => {
       if (this.offsetWidth === width) return;
       width = this.offsetWidth;
@@ -192,6 +215,9 @@ export class TestimonialShowcase extends BaseComponent {
   }
 
   teardown() {
+    this.#near?.disconnect();
+    this.#near = null;
+    this.#built = false;
     this.#lanes.forEach((lane) => lane.destroy());
     this.#lanes = [];
     this.#resize?.disconnect();
@@ -226,6 +252,7 @@ export class TestimonialShowcase extends BaseComponent {
   }
 
   #restart() {
+    if (!this.#built) return;
     this.#lanes.forEach((lane) => lane.start());
   }
 
