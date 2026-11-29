@@ -1263,7 +1263,7 @@ function afterWrapperPlays(element, owner, callback) {
 
 /**
  * Every class the stylesheets give `background-clip: text`. Keep in step with
- * base.css, section-header.css and section-footer.css.
+ * base.css (header included) and the footer section's {% stylesheet %}.
  */
 const CLIPPED_TEXT_SELECTOR = [
   '.block-text--gradient',

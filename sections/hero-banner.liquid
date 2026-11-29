@@ -3,7 +3,6 @@
   theme blocks (such as Product carousel) beside it.
 {% endcomment %}
 
-{{ 'section-hero-banner.css' | asset_url | stylesheet_tag: preload: true }}
 
 {%- liquid
   assign s = section.settings
@@ -51,6 +50,76 @@
     </motion-effect>
   </div>
 </div>
+
+{% stylesheet %}
+@layer components {
+  .hero-banner {
+    overflow-x: clip;
+  }
+
+  /* ---- height classes — shared by all banner elements ----
+     Fixed px, not vh: the hero's carousel only reaches its final height after
+     carousel.js runs, and a min-height below that made the page jump on reload. */
+
+  .banner--auto { min-block-size: 0; }
+  .banner--small { min-block-size: 560px; }
+  .banner--medium { min-block-size: 720px; }
+  .banner--large { min-block-size: 832px; }
+  .banner--full { min-block-size: 100svh; }
+  .banner--custom { min-block-size: var(--banner-height, 600px); }
+
+  @media screen and (max-width: 749px) {
+    .banner--mobile-auto { min-block-size: 0; }
+    .banner--mobile-small { min-block-size: 480px; }
+    .banner--mobile-medium { min-block-size: 600px; }
+    .banner--mobile-large { min-block-size: 720px; }
+    .banner--mobile-full { min-block-size: 100svh; }
+    .banner--mobile-custom { min-block-size: var(--banner-height-mobile, 420px); }
+  }
+
+  .hero-banner > .hero-media { z-index: 0; }
+
+  .hero-banner__inner {
+    position: relative;
+    z-index: 1;
+    --hero-bleed: var(--container-gutter, 0px);
+  }
+
+  .hero-media__video--mobile { display: none; }
+
+  @media screen and (min-width: 750px) {
+    .hero-banner__inner {
+      --hero-bleed: max(
+        var(--container-gutter-desktop, 0px),
+        calc(50vw - var(--scrollbar-width, 0px) / 2 - var(--container-content, 100vw) / 2)
+      );
+    }
+  }
+
+  @media screen and (max-width: 749px) {
+    /* a wrapping column under-measures the carousel and lets it spill out */
+    .hero-banner__layout.section-content--stack-mobile { flex-wrap: nowrap; }
+
+    .hero-media__video--desktop { display: none; }
+    .hero-media__video--mobile { display: block; }
+  }
+
+  /* ---- the copy column: a hairline down its leading edge ---- */
+  .hero-content--rule::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 1px;
+    background: var(--hero-rule-color, currentColor);
+    pointer-events: none;
+  }
+
+  .hero-content--rule-dashed::before {
+    background: repeating-linear-gradient(to bottom, var(--hero-rule-color, currentColor) 0 2px, transparent 2px 4px);
+  }
+}
+{% endstylesheet %}
 
 {% schema %}
 {
