@@ -17,7 +17,6 @@ const RESISTANCE = 0.3;
 
 /**
  * @typedef {{ x: number[], w: number[] }} SlideTable
- * Centre distance and width of a slide at 0…4 steps from the active one.
  */
 
 export class ShoppableVideo extends BaseComponent {
