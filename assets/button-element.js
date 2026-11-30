@@ -1,23 +1,9 @@
-/**
- * `<button-swap>` — the hover animation where a button's label pill and its
- * solid icon badge trade places on one continuous slide.
- *
- * @module @theme/button-element
- */
+/** @module @theme/button-element */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 
-/* ==========================================================================
-   <button-swap>
-   ========================================================================== */
-
-/**
- * Wraps a single `.button` whose `.button-text` should swap with its icon.
- *
- * @extends BaseComponent
- */
+/** @extends BaseComponent */
 export class ButtonSwap extends BaseComponent {
-  /** A decorator: a `data-ref` on its button still belongs to the form around it. */
   static refBoundary = false;
 
   /** @type {HTMLElement|null} */
@@ -58,10 +44,6 @@ export class ButtonSwap extends BaseComponent {
     this.#observer = null;
   }
 
-  /**
-   * Keeps the hover copy's label in step when script rewrites the real one
-   * (add to cart → sold out, a live price).
-   */
   #watchLabel() {
     const source = this.#group?.querySelector('[data-button-label]');
     const target = this.#clone?.querySelector('.button__label');
@@ -74,8 +56,6 @@ export class ButtonSwap extends BaseComponent {
   }
 
   /**
-   * Wraps the existing `.button-text` in a track and adds the hidden copy.
-   *
    * @returns {boolean} False when the expected markup is not there, in which
    *   case the button is left exactly as the server sent it.
    */

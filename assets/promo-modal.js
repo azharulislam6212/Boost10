@@ -1,21 +1,14 @@
-/**
- * `<promo-modal>` — the newsletter and discount overlay.
- *
- * @module @theme/promo-modal
- */
+/** @module @theme/promo-modal */
 
 import { defineComponent } from '@theme/component';
 import { ModalDialog } from '@theme/dialog';
 import { cart } from '@theme/cart-drawer';
 import { storage, themeString, announce, announceUrgent, isTouchDevice, debounce, isDesignMode } from '@theme/utilities';
 
-/** Storage key, namespaced per shop by `storage`. */
 const SEEN_KEY = 'promo-modal-seen';
 
-/** Page views before a modal may appear at all. */
 const MIN_PAGE_VIEWS = 2;
 
-/** Storage key for the counter above. */
 const VIEWS_KEY = 'page-views';
 
 export class PromoModal extends ModalDialog {
@@ -58,8 +51,6 @@ export class PromoModal extends ModalDialog {
     super.teardown();
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {'delay'|'scroll'|'exit-intent'} */
   get trigger() {
     return this.dataset.trigger || 'delay';
@@ -80,11 +71,7 @@ export class PromoModal extends ModalDialog {
     return this.dataset.discountCode || null;
   }
 
-  /**
-   * Whether this visitor should see the modal at all.
-   *
-   * @returns {boolean}
-   */
+  /** @returns {boolean} */
   get shouldShow() {
     if (isDesignMode()) return false;
 
@@ -97,11 +84,7 @@ export class PromoModal extends ModalDialog {
     return days >= this.frequency;
   }
 
-  /**
-   * Show the modal and record that it was shown.
-   *
-   * @returns {Promise<void>}
-   */
+  /** @returns {Promise<void>} */
   async reveal() {
     if (!this.shouldShow) return;
 
@@ -111,7 +94,6 @@ export class PromoModal extends ModalDialog {
     await this.open();
   }
 
-  /** The theme editor: selecting the modal's section opens it for editing. */
   sectionSelected() {
     this.open();
   }
@@ -120,7 +102,6 @@ export class PromoModal extends ModalDialog {
     this.close();
   }
 
-  /** Dismiss and do not show again for `frequency` days. */
   dismiss() {
     this.#remember();
     this.close();
@@ -129,8 +110,6 @@ export class PromoModal extends ModalDialog {
   afterClose() {
     this.#remember();
   }
-
-  /* ---------------------------------------------------------- internals -- ---- */
 
   #remember() {
     storage.set(SEEN_KEY, String(Date.now()));
@@ -163,7 +142,6 @@ export class PromoModal extends ModalDialog {
     this.#detach = () => window.removeEventListener('scroll', check);
   }
 
-  /** Exit intent: the pointer leaves through the top of the viewport. */
   #watchExitIntent() {
     if (isTouchDevice()) {
       this.#timer = window.setTimeout(() => this.reveal(), this.delay * 3);

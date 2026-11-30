@@ -1,18 +1,11 @@
-/**
- * `<highlight-points>`: a set of labelled points around a product, one of which
- * is lit, advancing as the customer scrolls the section past.
- *
- * @module @theme/highlight-points
- */
+/** @module @theme/highlight-points */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { subscribeToTicker } from '@theme/motion-engine';
 import { clamp, isDesignMode } from '@theme/utilities';
 
-/** How long the editor's own selection holds the run off. */
 const SELECTION_HOLD = 2500;
 
-/** The points around the product, and which one is lit. */
 export class HighlightPoints extends BaseComponent {
   /** @type {HTMLElement[]} */
   #points = [];
@@ -26,13 +19,7 @@ export class HighlightPoints extends BaseComponent {
   /** @type {number|null} */
   #holdUntil = null;
 
-  /**
-   * Where the points are, measured down from the stage's top: one centre each,
-   * and how tall the whole run of them is from the first one's top edge to the
-   * last one's bottom.
-   *
-   * @type {{ centres: number[], span: number }|null}
-   */
+  /** @type {{ centres: number[], span: number }|null} */
   #geometry = null;
 
   /** @type {ResizeObserver|null} */
@@ -89,18 +76,12 @@ export class HighlightPoints extends BaseComponent {
     return marked === -1 ? 0 : marked;
   }
 
-  /**
-   * How much of the stage's travel across the viewport the run uses, as a
-   * fraction. Clamped away from 0 so the arithmetic below can always divide.
-   *
-   * @returns {number}
-   */
+  /** @returns {number} */
   get #window() {
     const percent = Number.parseFloat(this.dataset.window ?? '') || 60;
     return clamp(percent, 10, 100) / 100;
   }
 
-  /** Measure, map, and light one point. */
   #update() {
     if (this.#holdUntil !== null) {
       if (Date.now() < this.#holdUntil) return;
@@ -148,12 +129,7 @@ export class HighlightPoints extends BaseComponent {
     this.#apply(index);
   }
 
-  /**
-   * Each point's centre as a distance down from the stage's top, and how much
-   * screen the whole run of them asks for.
-   *
-   * @returns {{ centres: number[], span: number }}
-   */
+  /** @returns {{ centres: number[], span: number }} */
   #measure() {
     const points = this.#points;
     const origin = points[0]?.offsetParent === this ? 0 : this.offsetTop;

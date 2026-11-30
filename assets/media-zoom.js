@@ -1,17 +1,9 @@
-/**
- * `<media-zoom>` and `<media-zoom-modal>` — product image zoom.
- *
- * @module @theme/media-zoom
- */
+/** @module @theme/media-zoom */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { ModalDialog } from '@theme/dialog';
 import { EVENTS } from '@theme/events';
 import { clamp, isTouchDevice, prefersReducedMotion, themeString, createPinchDetector } from '@theme/utilities';
-
-/* ==========================================================================
-   <media-zoom>
-   ========================================================================== */
 
 export class MediaZoom extends BaseComponent {
   /** @type {HTMLImageElement|null} */
@@ -48,8 +40,6 @@ export class MediaZoom extends BaseComponent {
     this.leave();
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {string} The high-resolution source. */
   get zoomSrc() {
     return this.dataset.zoomSrc || this.refs.image?.src || '';
@@ -60,11 +50,7 @@ export class MediaZoom extends BaseComponent {
     return Number(this.dataset.level) || 2;
   }
 
-  /**
-   * Begin magnifying.
-   *
-   * @returns {Promise<void>}
-   */
+  /** @returns {Promise<void>} */
   async enter() {
     if (this.#active || prefersReducedMotion()) return;
 
@@ -76,7 +62,6 @@ export class MediaZoom extends BaseComponent {
     this.dispatch(EVENTS.ZOOM_OPEN, { src: this.zoomSrc, mode: 'inline' });
   }
 
-  /** Stop magnifying. */
   leave() {
     if (!this.#active) return;
 
@@ -87,7 +72,6 @@ export class MediaZoom extends BaseComponent {
     this.dispatch(EVENTS.ZOOM_CLOSE, { mode: 'inline' });
   }
 
-  /** Open the full-screen zoom modal. */
   openModal() {
     const modal = document.querySelector('media-zoom-modal');
     if (!modal?.openWith) return;
@@ -99,18 +83,12 @@ export class MediaZoom extends BaseComponent {
     });
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   /** @returns {boolean} */
   #usesModal() {
     return isTouchDevice() || this.dataset.mode === 'modal';
   }
 
-  /**
-   * Fetch the high-resolution image once, on first use.
-   *
-   * @returns {Promise<HTMLImageElement|null>}
-   */
+  /** @returns {Promise<HTMLImageElement|null>} */
   #loadZoomImage() {
     if (this.#zoomImage) return Promise.resolve(this.#zoomImage);
     if (!this.zoomSrc) return Promise.resolve(null);
@@ -134,11 +112,7 @@ export class MediaZoom extends BaseComponent {
     });
   }
 
-  /**
-   * Translate the magnified image so the point under the cursor stays put.
-   *
-   * @param {PointerEvent} event
-   */
+  /** @param {PointerEvent} event */
   #onPointerMove = (event) => {
     if (!this.#active) return;
 
@@ -153,11 +127,6 @@ export class MediaZoom extends BaseComponent {
 
 defineComponent('media-zoom', MediaZoom);
 
-/* ==========================================================================
-   <media-zoom-modal>
-   ========================================================================== */
-
-/** Full-screen image zoom. */
 export class MediaZoomModal extends ModalDialog {
   /** @type {number} */
   #scale = 1;
@@ -208,11 +177,7 @@ export class MediaZoomModal extends ModalDialog {
     super.teardown();
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /**
-   * Open the modal showing a specific image.
-   *
    * @param {Object} options
    * @param {string} options.src
    * @param {string} [options.alt]
@@ -257,8 +222,6 @@ export class MediaZoomModal extends ModalDialog {
     this.#reset();
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   #reset() {
     this.#scale = 1;
     this.#offset = { x: 0, y: 0 };
@@ -282,12 +245,7 @@ export class MediaZoomModal extends ModalDialog {
     }
   }
 
-  /**
-   * Drag to pan, using pointer capture so the gesture survives leaving the
-   * element — which it will, because a zoomed image is bigger than its frame.
-   *
-   * @param {PointerEvent} event
-   */
+  /** @param {PointerEvent} event */
   #onPointerDown = (event) => {
     if (this.#scale <= 1) return;
 

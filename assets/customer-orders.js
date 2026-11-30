@@ -1,8 +1,4 @@
-/**
- * `<customer-order-history>` — the order list in the account area.
- *
- * @module @theme/customer-orders
- */
+/** @module @theme/customer-orders */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { cart } from '@theme/cart-drawer';
@@ -17,8 +13,6 @@ export class CustomerOrderHistory extends BaseComponent {
     this.#applyFilterFromUrl();
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {HTMLElement[]} */
   get orders() {
     return Array.from(this.querySelectorAll('[data-order]'));
@@ -29,11 +23,7 @@ export class CustomerOrderHistory extends BaseComponent {
     return this.orders.filter((order) => !order.hasAttribute('hidden'));
   }
 
-  /**
-   * Show only orders with a given fulfilment status.
-   *
-   * @param {string} status `all`, or a Shopify fulfilment status.
-   */
+  /** @param {string} status `all`, or a Shopify fulfilment status. */
   filter(status) {
     const wanted = String(status || 'all').toLowerCase();
 
@@ -55,8 +45,6 @@ export class CustomerOrderHistory extends BaseComponent {
   }
 
   /**
-   * Add an order's items back to the cart.
-   *
    * @param {HTMLElement} trigger The reorder button, carrying `data-items`.
    * @returns {Promise<boolean>}
    */
@@ -99,8 +87,6 @@ export class CustomerOrderHistory extends BaseComponent {
     }
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   /** @param {MouseEvent} event */
   #onClick = (event) => {
     const trigger = event.target instanceof Element ? event.target.closest('[data-reorder]') : null;
@@ -110,10 +96,6 @@ export class CustomerOrderHistory extends BaseComponent {
     this.reorder(trigger);
   };
 
-  /**
-   * Restore a filter from the URL, so a filtered view can be shared or returned
-   * to with the Back button.
-   */
   #applyFilterFromUrl() {
     const status = new URL(window.location.href).searchParams.get('status');
     if (!status) return;

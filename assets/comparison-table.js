@@ -1,14 +1,8 @@
-/**
- * The chooser on the Comparison table section.
- *
- * @element comparison-table
- * @module @theme/comparison-table
- */
+/** @module @theme/comparison-table */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { isDesignMode, uniqueId } from '@theme/utilities';
 
-/** Where the tablet and phone layouts begin. Mirrors `assets/base.css`. */
 const TABLET = '(max-width: 989px)';
 const MOBILE = '(max-width: 749px)';
 
@@ -16,32 +10,22 @@ export class ComparisonTable extends BaseComponent {
   /** @type {HTMLElement[]} */
   #columns = [];
 
-  /** Columns whose head carries a chooser, in DOM order. @type {HTMLElement[]} */
+  /** @type {HTMLElement[]} */
   #choosers = [];
 
   /** @type {HTMLElement|null} */
   #features = null;
 
-  /** The section's shared list, used by every chooser without its own. @type {string[]} */
+  /** @type {string[]} */
   #alternatives = [];
 
-  /** Each chooser's options, one list per entry in `#choosers`. @type {string[][]} */
+  /** @type {string[][]} */
   #lists = [];
 
-  /**
-   * Which list each chooser draws from. Choosers on the shared list never show
-   * the same option; one with its own list stands alone.
-   *
-   * @type {string[]}
-   */
+  /** @type {string[]} */
   #groups = [];
 
-  /**
-   * Which option each chooser column shows. One 1-based index per entry in
-   * `#choosers`, never repeated within a group.
-   *
-   * @type {number[]}
-   */
+  /** @type {number[]} */
   #choice = [];
 
   /** @type {HTMLElement|null} */
@@ -88,8 +72,6 @@ export class ComparisonTable extends BaseComponent {
     this.#close();
   }
 
-  /* ------------------------------------------------------------- reading -- ---- */
-
   #read() {
     this.#columns = /** @type {HTMLElement[]} */ (
       [...this.children].filter((node) => node instanceof HTMLElement && node.hasAttribute('data-comparison-column'))
@@ -128,8 +110,6 @@ export class ComparisonTable extends BaseComponent {
   }
 
   /**
-   * The option a chooser was rendered on, clamped to its list.
-   *
    * @param {number} position Index into `#choosers`.
    * @returns {number}
    */
@@ -140,9 +120,6 @@ export class ComparisonTable extends BaseComponent {
   }
 
   /**
-   * How many options a chooser offers. Without a list, the most values any
-   * cell in its group holds.
-   *
    * @param {number} position Index into `#choosers`.
    * @returns {number}
    */
@@ -160,12 +137,7 @@ export class ComparisonTable extends BaseComponent {
     return most;
   }
 
-  /**
-   * Moves the chooser at `position` off any option another chooser in its
-   * group already shows, so the columns beside each other never repeat one.
-   *
-   * @param {number} position
-   */
+  /** @param {number} position */
   #settle(position) {
     const total = Math.max(this.#count(position), 1);
 
@@ -179,7 +151,6 @@ export class ComparisonTable extends BaseComponent {
     }
   }
 
-  /** Re-reads the row count from the cells that actually rendered. */
   #applyCounts() {
     let rows = 0;
     for (const column of this.#columns) {
@@ -190,9 +161,6 @@ export class ComparisonTable extends BaseComponent {
     this.classList.toggle('comparison-grid--no-labels', this.#features === null);
   }
 
-  /* ------------------------------------------------------------- layout -- ---- */
-
-  /** Hides the chooser columns this width has no room for. */
   #resize() {
     const available = Math.min(Math.max(1, Number(this.#slotCount()) || 1), this.#choosers.length);
 
@@ -210,7 +178,6 @@ export class ComparisonTable extends BaseComponent {
     return Number(this.dataset.slots ?? 2);
   }
 
-  /** Writes every chooser's current alternative to the DOM. */
   #apply() {
     this.classList.add('is-arranged');
 
@@ -233,11 +200,7 @@ export class ComparisonTable extends BaseComponent {
     this.style.setProperty('--ct-cols-active', String(visible));
   }
 
-  /* ------------------------------------------------------------ chooser -- ---- */
-
   /**
-   * Fills one column's listbox with every alternative there is.
-   *
    * @param {HTMLElement} column
    * @param {number} position Index into `#choosers`.
    */
@@ -304,9 +267,6 @@ export class ComparisonTable extends BaseComponent {
   };
 
   /**
-   * Puts the chosen option in this column. A chooser in the same group already
-   * showing it takes this one's place, so the two never read the same.
-   *
    * @param {HTMLElement} column The column whose chooser was used.
    * @param {number} index 1-based index into this chooser's list.
    */
@@ -327,8 +287,6 @@ export class ComparisonTable extends BaseComponent {
     const trigger = column.querySelector('[data-comparison-trigger]');
     if (trigger instanceof HTMLElement) trigger.focus();
   }
-
-  /* ---------------------------------------------------------- open/close -- ---- */
 
   /** @param {HTMLElement} panel */
   #openPanel(panel) {
@@ -361,8 +319,6 @@ export class ComparisonTable extends BaseComponent {
   }
 
   /**
-   * Moves the listbox's active option via aria-activedescendant.
-   *
    * @param {HTMLElement} panel
    * @param {HTMLElement} option
    */
@@ -440,9 +396,6 @@ export class ComparisonTable extends BaseComponent {
     this.#close();
   };
 
-  /* ------------------------------------------------------------- naming -- ---- */
-
-  /** Gives every mark the claim it answers. */
   #labelMarks() {
     if (!this.#features) return;
 

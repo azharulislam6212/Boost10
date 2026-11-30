@@ -1,32 +1,12 @@
-/**
- * A focused DOM morphing algorithm. Given a live element and a freshly rendered
- * one, it mutates the live tree in place so that it matches the new markup,
- * while deliberately preserving the state the browser owns and the server does
- * not know about:
- *
- * @module @theme/morph
- */
+/** @module @theme/morph */
 
-/* ==========================================================================
-   Constants
-   ========================================================================== */
-
-/** Attributes that must be assigned as properties, not just as attributes. */
 const VALUE_ELEMENTS = new Set(['INPUT', 'TEXTAREA', 'SELECT', 'OPTION']);
 
-/** Text-like inputs whose caret position is worth restoring. */
 const CARET_TYPES = new Set(['text', 'search', 'url', 'tel', 'password', 'email', 'number']);
 
-/** Elements whose `open` state belongs to the customer, not the server. */
 const OPEN_STATE_ELEMENTS = new Set(['DIALOG', 'DETAILS']);
 
-/* ==========================================================================
-   Public API
-   ========================================================================== */
-
 /**
- * Morph `fromNode` so that it matches `toNode`.
- *
  * @param {Element} fromNode The live element. Mutated in place.
  * @param {Element} toNode The freshly rendered element. Never mutated.
  * @param {Object} [options]
@@ -75,8 +55,6 @@ export function morph(fromNode, toNode, options = {}) {
 }
 
 /**
- * Morph a live element from an HTML string.
- *
  * @param {Element} fromNode The live element.
  * @param {string} html Full document HTML, usually a Section Rendering API response.
  * @param {string} [selector] Selector for the replacement inside the parsed document.
@@ -97,13 +75,7 @@ export function morphFromHTML(fromNode, html, selector, options = {}) {
   return morph(fromNode, next, options);
 }
 
-/* ==========================================================================
-   Node morphing
-   ========================================================================== */
-
 /**
- * Morph a single node: attributes first, then children.
- *
  * @param {Node} from
  * @param {Node} to
  * @param {Object} context
@@ -132,8 +104,6 @@ function morphNode(from, to, context) {
 }
 
 /**
- * Copy attributes across, adding, updating and removing as needed.
- *
  * @param {Element} from
  * @param {Element} to
  */
@@ -157,8 +127,6 @@ function morphAttributes(from, to) {
 }
 
 /**
- * Reconcile a form control without discarding what the customer has typed.
- *
  * @param {Element} from
  * @param {Element} to
  */
@@ -222,8 +190,6 @@ function syncSelectValue(select, next) {
 }
 
 /**
- * Keep drawers, modals and accordions open across a morph.
- *
  * @param {Element} from
  * @param {Element} to
  */
@@ -242,13 +208,7 @@ function shouldPreserveValue(element) {
   return element.hasAttribute('data-morph-preserve-value');
 }
 
-/* ==========================================================================
-   Children reconciliation
-   ========================================================================== */
-
 /**
- * Reconcile the child lists of two nodes.
- *
  * @param {Element} from
  * @param {Element} to
  * @param {Object} context
@@ -345,9 +305,6 @@ function discard(parent, node, context) {
 }
 
 /**
- * Two nodes can be morphed into each other when they are the same kind of node,
- * the same tag, and carry the same key (or no key at all).
- *
  * @param {Node} a
  * @param {Node} b
  * @returns {boolean}
@@ -367,13 +324,7 @@ function keyOf(node) {
   return node.getAttribute('data-morph-key') || node.id || null;
 }
 
-/* ==========================================================================
-   Focus preservation
-   ========================================================================== */
-
 /**
- * Record where focus and the caret are before the tree changes.
- *
  * @param {Element} root
  * @returns {Object|null}
  */
@@ -393,12 +344,7 @@ function captureFocus(root) {
   return snapshot;
 }
 
-/**
- * Put focus back where it was. Morphing keeps nodes alive wherever it can, so in
- * the common case the original element is still there and simply needs focus.
- *
- * @param {Object|null} snapshot
- */
+/** @param {Object|null} snapshot */
 function restoreFocus(snapshot) {
   if (!snapshot) return;
 
@@ -416,9 +362,6 @@ function restoreFocus(snapshot) {
 }
 
 /**
- * Describe an element as a chain of child indices from a root, so it can be
- * found again after its ancestors have been reconciled.
- *
  * @param {Element} root
  * @param {Element} node
  * @returns {{ root: Element, indices: number[] }}
@@ -452,14 +395,7 @@ function resolvePath({ root, indices }) {
   return node;
 }
 
-/* ==========================================================================
-   Scroll preservation
-   ========================================================================== */
-
 /**
- * Record scroll offsets for the root and every scrollable descendant that
- * carries an identity we can match again afterwards.
- *
  * @param {Element} root
  * @returns {Array<{ key: string|null, node: Element, top: number, left: number }>}
  */
@@ -480,11 +416,7 @@ function captureScroll(root) {
   return snapshots;
 }
 
-/**
- * Reapply scroll offsets after the tree has settled.
- *
- * @param {Array<Object>} snapshots
- */
+/** @param {Array<Object>} snapshots */
 function restoreScroll(snapshots) {
   if (snapshots.length === 0) return;
 

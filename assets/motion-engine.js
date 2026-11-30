@@ -1,18 +1,7 @@
-/**
- * The theme's animation runtime, built entirely on the Web Animations API and
- * IntersectionObserver. No timeline library, no scroll library, no keyframe CSS
- * duplicated across section files.
- *
- * @module @theme/motion-engine
- */
+/** @module @theme/motion-engine */
 
 import { clamp, prefersReducedMotion, isTouchDevice, isRTL } from '@theme/utilities';
 
-/* ==========================================================================
-   Timings
-   ========================================================================== */
-
-/** Easing curves, matched to the CSS custom properties in base.css. */
 export const EASING = {
   outExpo: 'cubic-bezier(0.16, 1, 0.3, 1)',
   outQuart: 'cubic-bezier(0.25, 1, 0.5, 1)',
@@ -29,45 +18,20 @@ const DEFAULTS = {
   distance: 28,
   threshold: 0.08,
   rootMargin: '0px 0px -5% 0px',
-  /** Cascade applied to elements already on screen when the page loads. */
   loadStagger: 60,
-  /** How long after navigation an intersection still counts as "on load". */
   loadWindow: 1200
 };
 
-/**
- * Applied to preset durations and staggers, never to a value a merchant set.
- * Presets were tuned long; content that takes most of a second to arrive is
- * what makes a page feel slow to scroll through.
- */
 const PRESET_PACE = 0.8;
 
-/**
- * Longest a split preset may take to cascade across its pieces, in
- * milliseconds. A heading lands well inside it; a long paragraph split into
- * letters compresses its stagger instead of trickling in for seconds.
- */
 const MAX_SPLIT_SPREAD = 1200;
 
-/**
- * Longest a cascade of whole items (cards, columns, slides) may take to start
- * its last one, in milliseconds. A long list tightens instead of trickling.
- */
 const MAX_ITEM_SPREAD = 1800;
 
-/**
- * The same caps for what is already on screen when the page opens. The first
- * view should be complete quickly; a long cascade there reads as a slow page.
- */
 const LOAD_ITEM_SPREAD = 450;
 const LOAD_SPLIT_SPREAD = 700;
 
-/** Share of a heading cluster's hold kept for the first view. */
 const LOAD_HOLD_SCALE = 0.5;
-
-/* ==========================================================================
-   Preset registry
-   ========================================================================== */
 
 /**
  * @typedef {Object} MotionPreset
@@ -81,13 +45,8 @@ const LOAD_HOLD_SCALE = 0.5;
  * @property {string} [group] `text`, `image`, `element` or `both`. Used by the editor to sort options.
  */
 
-/**
- * Every named animation in the theme.
- *
- * @type {Record<string, MotionPreset>}
- */
+/** @type {Record<string, MotionPreset>} */
 export const PRESETS = {
-  /* ---------------------------------------------------------- universal -- ---- */
 
   fade: {
     group: 'both',
@@ -99,12 +58,6 @@ export const PRESETS = {
     keyframes: () => [{ opacity: 0 }, { opacity: 1 }]
   },
 
-  /**
-   * The theme default. Each element rises 30% of its own height while it fades
-   * in — 500ms, a long soft ease-out, 75ms between neighbours — so a heading,
-   * its subheading and its text arrive one after another in a single smooth
-   * wave. Durations here are scaled by PRESET_PACE (0.8), hence 625 and 94.
-   */
   rise: {
     group: 'both',
     duration: 625,
@@ -116,10 +69,6 @@ export const PRESETS = {
     ]
   },
 
-  /**
-   * What a letter or word preset becomes on gradient text, which cannot be
-   * split: the heading rises whole while a soft edge uncovers it left to right.
-   */
   'gradient-rise': {
     group: 'text',
     duration: 1100,
@@ -134,11 +83,6 @@ export const PRESETS = {
     ]
   },
 
-  /**
-   * Content blocks — card rows, product lists, panels — lifting into place on
-   * one long, soft ease. A fixed distance rather than a percentage, so a tall
-   * grid travels as far as a single card.
-   */
   'smooth-rise': {
     group: 'element',
     duration: 1100,
@@ -190,10 +134,6 @@ export const PRESETS = {
     ]
   },
 
-  /**
-   * Grows from a tenth of its size — for small pictures set into a line of
-   * text, which a fade or a short rise would barely show.
-   */
   'grow-in': {
     group: 'image',
     duration: 900,
@@ -220,8 +160,6 @@ export const PRESETS = {
       { opacity: 1, filter: 'blur(0px)' }
     ]
   },
-
-  /* ------------------------------------------------------------ element -- ---- */
 
   'pop-in': {
     group: 'element',
@@ -289,8 +227,6 @@ export const PRESETS = {
     ]
   },
 
-  /* -------------------------------------------------------------- image -- ---- */
-
   'zoom-in': {
     group: 'image',
     duration: 900,
@@ -348,8 +284,6 @@ export const PRESETS = {
       { clipPath: 'inset(0 0 0 0)', transform: 'translate3d(0, 0, 0)', opacity: 1 }
     ]
   },
-
-  /* --------------------------------------------------------------- text -- ---- */
 
   'split-text': {
     group: 'text',
@@ -445,7 +379,6 @@ export const PRESETS = {
   }
 };
 
-/** Older names kept working so existing section settings do not break. */
 const ALIASES = {
   zoom: 'zoom-in',
   'slide-in': 'slide-right',
@@ -455,8 +388,6 @@ const ALIASES = {
 };
 
 /**
- * Resolve a preset by name, following aliases.
- *
  * @param {string} name
  * @returns {MotionPreset|null}
  */
@@ -476,54 +407,28 @@ export function presetNames(group) {
     .map(([name]) => name);
 }
 
-/* ==========================================================================
-   Capability
-   ========================================================================== */
-
 /** @returns {boolean} True when animations should actually run. */
 export function motionEnabled() {
   return !prefersReducedMotion() && typeof Element.prototype.animate === 'function';
 }
 
-/**
- * Navigation timestamp, used to decide whether an intersection is "on load".
- * The motion module can boot while the document is still streaming in, and
- * hosts start as the parser closes them. The window stays open while the
- * document loads (see withinLoadWindow) and opens again at DOMContentLoaded,
- * so what is on screen then keeps its quick on-load cascade.
- */
 let bootedAt = performance.now();
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => (bootedAt = performance.now()), { once: true });
 }
 
-/** How many elements have already animated inside the load window. */
 let loadIndex = 0;
 
 /** @returns {boolean} True while the page is still in its initial paint window. */
 function withinLoadWindow() {
-  // Hosts start section by section while the document streams in; all of
-  // them still belong to the first view, as when they started together.
   if (document.readyState === 'loading') return true;
   return performance.now() - bootedAt < DEFAULTS.loadWindow;
 }
 
-/* ==========================================================================
-   Observer pool
-   ========================================================================== */
-
-/**
- * One IntersectionObserver per unique configuration, shared by every caller.
- * A page can hold a hundred revealed elements; a hundred observers cost far
- * more than routing them all through a handful.
- *
- * @type {Map<string, { observer: IntersectionObserver, callbacks: WeakMap<Element, Function> }>}
- */
+/** @type {Map<string, { observer: IntersectionObserver, callbacks: WeakMap<Element, Function> }>} */
 const observerPool = new Map();
 
 /**
- * Observe an element until it enters the viewport.
- *
  * @param {Element} element
  * @param {(entry: IntersectionObserverEntry) => void} callback
  * @param {Object} [options]
@@ -600,30 +505,13 @@ export function observe(element, callback, options = {}) {
   };
 }
 
-/* ==========================================================================
-   The scroll floor
-   --------------------------------------------------------------------------
-   `rootMargin: '0px 0px -8% 0px'` is what stops content animating the instant
-   a single pixel of it clears the fold: an element has to be properly on screen
-   before it plays. It also carves 8% off the bottom of the viewport, and for
-   anything inside the last 8% of the *document* that region is unreachable —
-   the page runs out of scroll before the element ever enters the shrunken root.
-   Those elements stay in their resting state, which for a reveal preset means
-   `opacity: 0`, for the life of the page.
-   ========================================================================== */
-
 /** @type {Set<{ element: Element, fire: () => void }>} */
 const waitingOnFloor = new Set();
 
 /** @type {(() => void)|null} */
 let floorListener = null;
 
-/**
- * Document height, kept current by a ResizeObserver so the scroll check never
- * reads `scrollHeight` — a forced layout — mid-frame.
- *
- * @type {number}
- */
+/** @type {number} */
 let documentHeight = 0;
 
 /** @type {ResizeObserver|null} */
@@ -683,9 +571,6 @@ function stopFloorListener() {
 }
 
 /**
- * Wait for the document to run out of scroll, as a backstop for an element the
- * inset root can never reach.
- *
  * @param {Element} element
  * @param {() => void} fire
  * @returns {() => void} Stop waiting.
@@ -701,13 +586,7 @@ function watchScrollFloor(element, fire) {
   };
 }
 
-/* ==========================================================================
-   Core animation
-   ========================================================================== */
-
 /**
- * Run a WAAPI animation, or apply the end state immediately under reduced motion.
- *
  * @param {Element} element
  * @param {Keyframe[]} keyframes
  * @param {KeyframeAnimationOptions} [options]
@@ -728,8 +607,6 @@ export function animate(element, keyframes, options = {}) {
 }
 
 /**
- * Write a keyframe onto an element as inline style.
- *
  * @param {Element} element
  * @param {Keyframe} frame
  */
@@ -743,12 +620,6 @@ export function applyState(element, frame) {
 }
 
 /**
- * `translate3d(x, y, 0)` as the 2D `translate(x, y)` it draws the same as. A
- * resting state sits on every split letter on the page, and each 3D transform
- * is its own compositing layer: thousands of idle layers made every frame of
- * the load slow enough that the entrances on screen jumped. The animation
- * still runs on the compositor; only the waiting is flat.
- *
  * @param {string} transform
  * @returns {string}
  */
@@ -757,9 +628,6 @@ function flatten(transform) {
 }
 
 /**
- * Remove the inline properties a keyframe set, letting the stylesheet take over
- * again once the animation has finished.
- *
  * @param {Element} element
  * @param {Keyframe} frame
  */
@@ -780,14 +648,7 @@ function camelToKebab(value) {
   return value.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 }
 
-/* ==========================================================================
-   Reveal
-   ========================================================================== */
-
 /**
- * Play a preset when an element is on screen — immediately if it already is,
- * on scroll if it is not.
- *
  * @param {HTMLElement} element The element that triggers the reveal.
  * @param {Object} [options]
  * @param {string} [options.effect='fade-up'] A key of {@link PRESETS}, or an alias.
@@ -836,12 +697,11 @@ export function reveal(element, options = {}) {
 
   const restingState = keyframes[0];
 
-  /** This reveal, as the owner of the waits it registers. */
   const owner = {};
 
   const isSectionHeader = element.matches(HEADER_SELECTOR);
   if (isSectionHeader) headersPending.add(element);
-  /** The section header this reveal queues behind, once it has been looked up. @type {Element|null|undefined} */
+  /** @type {Element|null|undefined} */
   let gate;
 
   const own = new Set(targets.filter((target) => target !== element && ownsEntrance(target)));
@@ -880,15 +740,12 @@ export function reveal(element, options = {}) {
   let waitingOnWrapper = false;
   let flushScheduled = false;
   let started = false;
-  /** Earliest time, on the performance clock, the next whole item may start. */
   let nextSlot = 0;
   let cancelWait = () => {};
   /** @type {Map<object, () => void>} */
   const stopObserving = new Map();
 
   const play = (list, fromLoad) => {
-    // What is on screen when the page opens arrives as one quick wave; the
-    // full pace is for content met while scrolling.
     const span = fromLoad ? Math.min(spread, preset.split ? LOAD_SPLIT_SPREAD : LOAD_ITEM_SPREAD) : spread;
     const stagger = list.length > 1 ? Math.min(baseStagger, span / (list.length - 1)) : baseStagger;
     const hold = fromLoad ? LOAD_HOLD_SCALE : 1;
@@ -1016,14 +873,7 @@ export function reveal(element, options = {}) {
   };
 }
 
-/**
- * Animated items whose entrance is not scheduled yet, by the reveal holding
- * them. Each entry starts that entrance now — for an animation nested inside
- * the item that is already on screen and must not play while it is invisible.
- * One element can wait on two reveals: its own, and a wrapper's cascade.
- *
- * @type {WeakMap<Element, Map<object, () => void>>}
- */
+/** @type {WeakMap<Element, Map<object, () => void>>} */
 const waiting = new WeakMap();
 
 /**
@@ -1061,10 +911,6 @@ function heldByOthers(node, owner) {
 }
 
 /**
- * Whether `target` is a `<motion-effect>` that plays its own entrance on its
- * own box or text, rather than cascading things inside it (a wrapper, which a
- * cascade around it still moves as one piece).
- *
  * @param {Element} target
  * @returns {boolean}
  */
@@ -1076,21 +922,13 @@ function ownsEntrance(target) {
   return Boolean(getPreset(effect));
 }
 
-/** A section's heading cluster. */
 const HEADER_SELECTOR = '.block-section-header';
 
-/** Settle time, in milliseconds, after a heading cluster's last item starts. */
 const HEADER_HOLD = 150;
 
-/** Longest a heading cluster's own cascade may hold back what follows it. */
 const HEADER_HOLD_MAX = 400;
 
 /**
- * Extra wait for whatever follows `target` in a cascade when it holds a
- * heading cluster: long enough for the cluster's own items — subheading,
- * heading, text — to start one by one first, so tabs or cards land after the
- * heading instead of beside it.
- *
  * @param {Element} target
  * @returns {number}
  */
@@ -1102,25 +940,14 @@ function headerHold(target) {
   return Math.min(Math.max(0, count - 1) * stagger, HEADER_HOLD_MAX) + HEADER_HOLD;
 }
 
-/** Fired on a section header the moment its own items are scheduled. */
 const HEADER_EVENT = 'motion:header';
 
-/** Section headers whose own entrance is set up but has not played. */
 const headersPending = new WeakSet();
 
-/**
- * When each section header's items have all started, on the performance
- * clock: whatever follows the header in its section starts no earlier.
- *
- * @type {WeakMap<Element, number>}
- */
+/** @type {WeakMap<Element, number>} */
 const headerReady = new WeakMap();
 
 /**
- * The section header `element` has to follow: the first one in its section,
- * when it comes before `element` and is still on screen or below. A reveal
- * that is, holds or sits inside a header is ordered by its own cascade.
- *
  * @param {Element} element
  * @returns {Element|null}
  */
@@ -1134,10 +961,6 @@ function sectionGate(element) {
 }
 
 /**
- * Run `callback` once `header` has scheduled its own items, starting it now
- * if it is still waiting for its turn. Immediately when there is no header
- * or it has already played.
- *
  * @param {Element|null} header
  * @param {() => void} callback
  * @returns {() => void} Stop waiting.
@@ -1171,33 +994,16 @@ function afterHeaderPlays(header, callback) {
   };
 }
 
-/** Fired on a reveal's element the moment its animation is scheduled. */
 export const PLAY_EVENT = 'motion:play';
 
-/**
- * When each animated target starts moving and for how long, so an animation
- * nested inside it can follow on.
- *
- * @type {WeakMap<Element, { start: number, duration: number }>}
- */
+/** @type {WeakMap<Element, { start: number, duration: number }>} */
 const targetTiming = new WeakMap();
 
-/**
- * How far into its wrapper's entrance a nested animation begins: just after
- * the wrapper starts to show, so the two read as one motion rather than the
- * inner one queueing behind the outer.
- */
 const NESTED_LEAD = 0.1;
 
-/** Longest a nested animation waits for a wrapper that never plays. */
 const NESTED_WAIT = 2500;
 
 /**
- * Milliseconds until a nested animation should start: partway into the
- * entrance of the closest animated element around it. Starting together meant
- * a button or heading played its whole entrance while its section was still
- * invisible and waiting its turn, so it never seemed to animate at all.
- *
  * @param {Element} element
  * @returns {number|null} Null when nothing around it animates.
  */
@@ -1210,11 +1016,6 @@ function ancestorLead(element) {
 }
 
 /**
- * Run `callback` once the animated item around `element` has scheduled its
- * own entrance, so {@link ancestorLead} can see it. Immediately when there is
- * no such item waiting. An item still waiting for its own turn on screen is
- * started now: `element` being visible means it is too.
- *
  * @param {Element} element
  * @param {object} owner The reveal asking, whose own hold on `element` does not count.
  * @param {() => void} callback
@@ -1261,10 +1062,6 @@ function afterWrapperPlays(element, owner, callback) {
   };
 }
 
-/**
- * Every class the stylesheets give `background-clip: text`. Keep in step with
- * base.css (header included) and the footer section's {% stylesheet %}.
- */
 const CLIPPED_TEXT_SELECTOR = [
   '.block-text--gradient',
   '.text-gradient',
@@ -1275,11 +1072,6 @@ const CLIPPED_TEXT_SELECTOR = [
 ].join(', ');
 
 /**
- * Whether `root` or anything in it paints its text through its background.
- * Matched by selector: reading computed styles here, between reveals that
- * have just written inline styles, recalculated the page's style once per
- * descendant and froze a reload for over a second.
- *
  * @param {Element} root
  * @returns {boolean}
  */
@@ -1288,8 +1080,6 @@ function hasClippedText(root) {
 }
 
 /**
- * Cascade delay for elements already on screen when the page loads.
- *
  * @param {Object} options
  * @returns {number}
  */
@@ -1328,25 +1118,11 @@ function shuffledIndices(length) {
   return indices;
 }
 
-/* ==========================================================================
-   Split text
-   ========================================================================== */
-
-/**
- * Elements a split moves whole, in their place in the cascade: icons, stars and
- * images have no text to split, and a button's label must never come apart
- * (its hover copy is cloned from it). A `<motion-effect data-motion-inline>`
- * set into the text takes its turn the same way and plays its own entrance
- * when the letters reach it.
- */
 const SPLIT_UNIT = '.button, button-swap, .block-icon-text, .icon-mark, svg, img, picture, video, [data-motion-inline]';
 
-/** Subtrees whose text is never on screen. */
 const SPLIT_SKIP = 'script, style, template, noscript';
 
 /**
- * Text nodes and whole units under `root`, in document order.
- *
  * @param {Element} root
  * @param {(Text|HTMLElement)[]} [found]
  * @returns {(Text|HTMLElement)[]}
@@ -1365,9 +1141,6 @@ function splitItems(root, found = []) {
 }
 
 /**
- * Split an element's text into animatable spans without destroying its markup.
- * Icons, images and buttons inside it join the cascade whole.
- *
  * @param {HTMLElement} element
  * @param {Object} [options]
  * @param {'chars'|'words'} [options.by='chars']
@@ -1448,11 +1221,7 @@ export function splitText(element, { by = 'chars' } = {}) {
   return parts;
 }
 
-/**
- * Undo {@link splitText}, restoring the original text node.
- *
- * @param {HTMLElement} element
- */
+/** @param {HTMLElement} element */
 export function unsplitText(element) {
   if (!element.hasAttribute('data-motion-split')) return;
 
@@ -1470,10 +1239,6 @@ export function unsplitText(element) {
   element.normalize();
 }
 
-/* ==========================================================================
-   Scroll ticker
-   ========================================================================== */
-
 /** @type {Set<(scrollY: number) => void>} */
 const tickerSubscribers = new Set();
 
@@ -1487,9 +1252,6 @@ let lastTickY = -1;
 let tickerListener = null;
 
 /**
- * Subscribe to a shared frame callback driven by scroll position. Frames run
- * only while the page is scrolling or resizing, never while it sits still.
- *
  * @param {(scrollY: number) => void} callback
  * @returns {() => void} Unsubscribe.
  */
@@ -1504,10 +1266,6 @@ export function subscribeToTicker(callback) {
   };
 }
 
-/**
- * Run the ticker now, in the caller's frame. The smooth scroller calls this
- * right after it moves the page, so subscribers never lag a frame behind.
- */
 export function syncTicker() {
   if (tickerSubscribers.size === 0) return;
   if (tickerFrame !== null) {
@@ -1564,13 +1322,7 @@ function stopTicker() {
   lastTickY = -1;
 }
 
-/* ==========================================================================
-   Parallax
-   ========================================================================== */
-
 /**
- * Move an element at a different rate to the page as it scrolls.
- *
  * @param {HTMLElement} element
  * @param {Object} [options]
  * @param {number} [options.speed=0.2] Fraction of scroll distance. Negative inverts.
@@ -1646,13 +1398,7 @@ export function parallax(element, { speed = 0.2, axis = 'y', max = 120 } = {}) {
   };
 }
 
-/* ==========================================================================
-   Marquee
-   ========================================================================== */
-
 /**
- * Turn a track into an infinite horizontal ticker.
- *
  * @param {HTMLElement} track
  * @param {Object} [options]
  * @param {number} [options.speed=60] Pixels per second.
@@ -1676,7 +1422,6 @@ export function marquee(track, { speed = 60, direction = 'left', pauseOnHover = 
   /** @type {ResizeObserver|null} */
   let observer = null;
   let paused = false;
-  /** Paused with the Pause button: hover and focus no longer resume it. */
   let held = false;
 
   const clearClones = () => {
@@ -1684,14 +1429,6 @@ export function marquee(track, { speed = 60, direction = 'left', pauseOnHover = 
     clones = [];
   };
 
-  /**
-   * One "cycle" is the distance from the first original item to the first item
-   * of the next copy. Measuring it from real offsets rather than dividing
-   * `scrollWidth` in half is what makes the loop seamless: `scrollWidth` does
-   * not tell you where the seam is once flex `gap` and a variable number of
-   * copies are involved, which is why the old maths drifted a gap-width per
-   * lap and eventually showed a blank stretch.
-   */
   const build = () => {
     clearClones();
 

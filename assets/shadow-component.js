@@ -1,41 +1,19 @@
-/**
- * `ShadowComponent` extends `BaseComponent` with an open shadow root and a
- * per-class constructable stylesheet.
- *
- * @module @theme/shadow-component
- */
+/** @module @theme/shadow-component */
 
 import { BaseComponent } from '@theme/component';
 
 /** @type {WeakMap<typeof ShadowComponent, CSSStyleSheet>} */
 const styleSheetCache = new WeakMap();
 
-/**
- * Base class for shadow-rooted custom elements.
- *
- * @extends BaseComponent
- */
+/** @extends BaseComponent */
 export class ShadowComponent extends BaseComponent {
-  /**
-   * Component styles. Parsed once per class.
-   *
-   * @type {string}
-   */
+  /** @type {string} */
   static css = '';
 
-  /**
-   * Initial shadow markup. Rendered once, on construction.
-   *
-   * @type {string}
-   */
+  /** @type {string} */
   static template = '';
 
-  /**
-   * `'open'` in every case. A closed root would make the element untestable and
-   * unreachable from the Theme Editor without buying any real protection.
-   *
-   * @type {ShadowRootMode}
-   */
+  /** @type {ShadowRootMode} */
   static shadowMode = 'open';
 
   constructor() {
@@ -52,8 +30,6 @@ export class ShadowComponent extends BaseComponent {
   }
 
   /**
-   * Builds — and caches — the constructable stylesheet for a class.
-   *
    * @param {typeof ShadowComponent} ElementClass
    * @returns {CSSStyleSheet|null}
    */
@@ -75,8 +51,6 @@ export class ShadowComponent extends BaseComponent {
   }
 
   /**
-   * Queries inside the shadow root.
-   *
    * @param {string} selector
    * @returns {HTMLElement|null}
    */
@@ -93,8 +67,6 @@ export class ShadowComponent extends BaseComponent {
   }
 
   /**
-   * Elements assigned to a slot, flattened.
-   *
    * @param {string} [name] Slot name. Omit for the default slot.
    * @returns {Element[]}
    */
@@ -104,12 +76,7 @@ export class ShadowComponent extends BaseComponent {
     return slot ? slot.assignedElements({ flatten: true }) : [];
   }
 
-  /**
-   * Replaces the shadow content. Prefer this over touching `innerHTML`, so the
-   * `refs` map stays in step with the markup.
-   *
-   * @param {string} html
-   */
+  /** @param {string} html */
   render(html) {
     if (!this.shadowRoot) return;
     this.shadowRoot.innerHTML = html;

@@ -1,23 +1,15 @@
-/**
- * `<recently-viewed>` — the products this browser has looked at.
- *
- * @module @theme/recently-viewed
- */
+/** @module @theme/recently-viewed */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { storage, getRoute } from '@theme/utilities';
 import { fetchSection } from '@theme/section-renderer';
 import { morph } from '@theme/morph';
 
-/** Storage key, namespaced per shop by `storage`. */
 const KEY = 'recently-viewed';
 
-/** How many handles are kept. The section shows fewer; this is the memory. */
 const MAX_STORED = 20;
 
 /**
- * Record a product handle. Called by the product template on every product page.
- *
  * @param {string} handle
  * @returns {string[]} The list after recording.
  */
@@ -52,14 +44,9 @@ function write(items) {
   } catch {}
 }
 
-/** Forget everything. Rendered as a control on the section when enabled. */
 export function clearHistory() {
   write([]);
 }
-
-/* ==========================================================================
-   <recently-viewed>
-   ========================================================================== */
 
 export class RecentlyViewed extends BaseComponent {
   setup() {
@@ -95,11 +82,7 @@ export class RecentlyViewed extends BaseComponent {
       .slice(0, this.limit);
   }
 
-  /**
-   * Fetch the cards and put them in place.
-   *
-   * @returns {Promise<boolean>}
-   */
+  /** @returns {Promise<boolean>} */
   async load() {
     const handles = this.handles;
 

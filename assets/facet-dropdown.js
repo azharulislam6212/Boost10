@@ -1,8 +1,3 @@
-/**
- * The popover behaviour for the horizontal filter layout.
- *
- * @element facet-dropdown
- */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 
@@ -46,11 +41,6 @@ export class FacetDropdown extends BaseComponent {
     }
   }
 
-  /**
-   * Flip the panel to the inline end when it would otherwise run past the
-   * viewport. Measured rather than assumed, because how many filters fit before
-   * the overflow starts depends on the merchant's filter names.
-   */
   #align() {
     const { panel } = this.refs;
     if (!(panel instanceof HTMLElement)) return;

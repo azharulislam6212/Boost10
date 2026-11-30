@@ -1,15 +1,9 @@
-/**
- * `<back-in-stock-form>` — sign-up for a notification when a sold-out variant
- * returns.
- *
- * @module @theme/back-in-stock
- */
+/** @module @theme/back-in-stock */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS } from '@theme/events';
 import { themeString, announce } from '@theme/utilities';
 
-/** Sign-up for a notification when a sold-out variant returns. */
 export class BackInStockForm extends BaseComponent {
   static requiredRefs = ['form'];
 

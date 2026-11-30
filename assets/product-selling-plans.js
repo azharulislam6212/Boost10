@@ -1,19 +1,11 @@
-/**
- * `<selling-plan-selector>` — the subscribe-and-save control on the product page.
- *
- * @module @theme/product-selling-plans
- */
+/** @module @theme/product-selling-plans */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS, sellingPlanChangeDetail } from '@theme/events';
 import { parseJSONScript, themeString, announce, formatMoney } from '@theme/utilities';
 
 export class SellingPlanSelector extends BaseComponent {
-  /**
-   * Variant id to available plans, rendered by Liquid.
-   *
-   * @type {Record<string, Array<Object>>}
-   */
+  /** @type {Record<string, Array<Object>>} */
   #allocations = {};
 
   /** @type {string|null} */
@@ -41,8 +33,6 @@ export class SellingPlanSelector extends BaseComponent {
       this.#commit(this.value, { silent: true });
     }
   }
-
-  /* --------------------------------------------------------- public API -- ---- */
 
   /** @returns {HTMLElement|Document} */
   get root() {
@@ -86,11 +76,7 @@ export class SellingPlanSelector extends BaseComponent {
     return this.#allocations[String(variantId)] || [];
   }
 
-  /**
-   * Choose a plan.
-   *
-   * @param {string|number|null} planId Empty or null for a one-time purchase.
-   */
+  /** @param {string|number|null} planId Empty or null for a one-time purchase. */
   select(planId) {
     const value = planId ? String(planId) : '';
 
@@ -105,8 +91,6 @@ export class SellingPlanSelector extends BaseComponent {
   }
 
   /**
-   * Rebuild the plan list for a variant.
-   *
    * @param {Object|null} variant
    * @param {{ silent?: boolean }} [options]
    */
@@ -135,8 +119,6 @@ export class SellingPlanSelector extends BaseComponent {
 
     this.#commit(next === '' && this.refs.subscribe?.checked ? String(plans[0].id) : next, { silent });
   }
-
-  /* ---------------------------------------------------------- internals -- ---- */
 
   #onChange = () => {
     this.#commit(this.value);
@@ -172,11 +154,7 @@ export class SellingPlanSelector extends BaseComponent {
     );
   }
 
-  /**
-   * Rebuild the interval options for the current variant.
-   *
-   * @param {Array<Object>} plans
-   */
+  /** @param {Array<Object>} plans */
   #renderIntervals(plans) {
     const select = this.refs.interval;
     if (!(select instanceof HTMLSelectElement)) return;

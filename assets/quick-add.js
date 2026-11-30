@@ -1,15 +1,9 @@
-/**
- * `<quick-add-summary>` — the one piece of the quick add modal that cannot be
- * written in Liquid.
- *
- * @module @theme/quick-add
- */
+/** @module @theme/quick-add */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS } from '@theme/events';
 import { formatMoney, parseJSONScript, themeString, labelTarget } from '@theme/utilities';
 
-/** What joins the label and the price on the add button. */
 const SEPARATOR = ' · ';
 
 export class QuickAddSummary extends BaseComponent {
@@ -65,22 +59,12 @@ export class QuickAddSummary extends BaseComponent {
     this.schedule();
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
-  /**
-   * The modal, not the document.
-   *
-   * @returns {HTMLElement|Document}
-   */
+  /** @returns {HTMLElement|Document} */
   get root() {
     return this.closest('[data-quick-add-content]') || this.closest('[data-product-root]') || document;
   }
 
-  /**
-   * Run `render()` once the current event has finished being delivered.
-   *
-   * @returns {void}
-   */
+  /** @returns {void} */
   schedule() {
     if (this.#pending) return;
     this.#pending = true;
@@ -97,8 +81,6 @@ export class QuickAddSummary extends BaseComponent {
     this.#renderButton();
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   /** @type {boolean} */
   #pending = false;
 
@@ -114,12 +96,7 @@ export class QuickAddSummary extends BaseComponent {
     return this.#product?.variants?.find((variant) => Number(variant.id) === this.#variantId) || null;
   }
 
-  /**
-   * What one unit costs right now: the selling plan's price when one is chosen,
-   * the variant's price otherwise.
-   *
-   * @returns {number|null} Cents.
-   */
+  /** @returns {number|null} Cents. */
   get #unitPrice() {
     const variant = this.#variant;
     if (!variant) return null;
@@ -133,7 +110,6 @@ export class QuickAddSummary extends BaseComponent {
     return Number.isFinite(Number(variant.price)) ? Number(variant.price) : null;
   }
 
-  /** Keep each purchase-option card's price in step with the chosen variant. */
   #renderPlanPrices() {
     const variant = this.#variant;
     if (!variant) return;
@@ -171,8 +147,6 @@ export class QuickAddSummary extends BaseComponent {
   }
 
   /**
-   * Keep one card's saving badge in step with the price above it.
-   *
    * @param {string} scope Selector for the card's price container.
    * @param {number} compare
    * @param {number} price
@@ -189,10 +163,6 @@ export class QuickAddSummary extends BaseComponent {
     badge.textContent = themeString('salePercent', '', { percent }) || `-${percent}%`;
   }
 
-  /**
-   * Append the total to whatever `product-form.js` last
-   * wrote on the button.
-   */
   #renderButton() {
     const button = this.root.querySelector('product-form [data-ref="submit"]');
     if (!(button instanceof HTMLButtonElement)) return;

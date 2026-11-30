@@ -1,20 +1,13 @@
-/**
- * `<validated-form>` — inline validation for every form in the theme.
- *
- * @module @theme/form-validation
- */
+/** @module @theme/form-validation */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { themeString, announceUrgent } from '@theme/utilities';
 
-/** Fields worth validating. Buttons, hidden inputs and honeypots are not. */
 const FIELD_SELECTOR = 'input:not([type="hidden"]):not([type="submit"]):not([type="button"]), select, textarea';
 
-/** Browsers accept `name@host`; a real address also needs a dot in its domain. */
 const EMAIL_PATTERN = /^[^@s]+@[^@s]+.[^@s]+$/;
 
 export class ValidatedForm extends BaseComponent {
-  /** True once a submit has been attempted and rejected. */
   #submitted = false;
 
   setup() {
@@ -38,8 +31,6 @@ export class ValidatedForm extends BaseComponent {
     }
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {HTMLFormElement|null} */
   get form() {
     return this.querySelector('form');
@@ -50,11 +41,7 @@ export class ValidatedForm extends BaseComponent {
     return Array.from(this.form?.querySelectorAll(FIELD_SELECTOR) ?? []);
   }
 
-  /**
-   * Validate everything and report.
-   *
-   * @returns {boolean}
-   */
+  /** @returns {boolean} */
   validate() {
     let firstInvalid = null;
 
@@ -74,8 +61,6 @@ export class ValidatedForm extends BaseComponent {
   }
 
   /**
-   * Validate one field and show or clear its message.
-   *
    * @param {HTMLElement} field
    * @returns {boolean}
    */
@@ -94,8 +79,6 @@ export class ValidatedForm extends BaseComponent {
   }
 
   /**
-   * The message for a field's failure.
-   *
    * @param {HTMLElement} field
    * @returns {string}
    */
@@ -118,8 +101,6 @@ export class ValidatedForm extends BaseComponent {
     return themeString('formInvalid', '');
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   /** @param {SubmitEvent} event */
   #onSubmit = (event) => {
     this.#submitted = true;
@@ -139,9 +120,6 @@ export class ValidatedForm extends BaseComponent {
   }
 
   /**
-   * The field's visible label, so a message can name it the way the customer
-   * sees it rather than by its `name` attribute.
-   *
    * @param {HTMLElement} field
    * @returns {string}
    */

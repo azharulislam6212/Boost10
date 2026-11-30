@@ -1,16 +1,10 @@
-/**
- * `<tab-group>`: a tablist, its panels, and a marker that slides between them.
- *
- * @module @theme/tabs
- */
+/** @module @theme/tabs */
 import { BaseComponent, defineComponent } from '@theme/component';
 import { rafThrottle, prefersReducedMotion, isDesignMode, isRTL } from '@theme/utilities';
 import { animate, getPreset, motionEnabled, EASING } from '@theme/motion-engine';
 
-/** How far the pointer travels before a press on the strip becomes a drag. */
 const DRAG_THRESHOLD = 5;
 
-/** A tab strip with animated selection. */
 export class TabGroup extends BaseComponent {
   static requiredRefs = ['list'];
 
@@ -100,19 +94,12 @@ export class TabGroup extends BaseComponent {
     this.refs.list?.removeAttribute('data-dragging');
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {HTMLElement[]} */
   get tabs() {
     return /** @type {HTMLElement[]} */ ([...this.refs.list.querySelectorAll('[role="tab"]')]);
   }
 
-  /**
-   * This group's panels, and not the panels of a group nested inside one of
-   * them.
-   *
-   * @returns {HTMLElement[]}
-   */
+  /** @returns {HTMLElement[]} */
   get panels() {
     return /** @type {HTMLElement[]} */ ([...this.querySelectorAll('[role="tabpanel"]')]).filter(
       (panel) => panel.closest('tab-group') === this
@@ -125,10 +112,6 @@ export class TabGroup extends BaseComponent {
   }
 
   /**
-   * Select a tab by index. Out-of-range indices are ignored rather than
-   * clamped: a caller asking for tab 7 of 4 has a bug, and silently showing
-   * tab 4 hides it.
-   *
    * @param {number} index
    * @param {{ silent?: boolean, animate?: boolean }} [options]
    */
@@ -142,7 +125,6 @@ export class TabGroup extends BaseComponent {
     tabs.forEach((tab, position) => {
       const isSelected = position === index;
       tab.setAttribute('aria-selected', String(isSelected));
-      // Every tab stays a Tab stop; the arrow keys still move between them.
       tab.tabIndex = 0;
     });
 
@@ -163,9 +145,6 @@ export class TabGroup extends BaseComponent {
     }
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
-  /** Mark the strip while it has more tabs than it can show. */
   #syncOverflow() {
     const list = this.refs.list;
     if (!list) return;
@@ -178,11 +157,7 @@ export class TabGroup extends BaseComponent {
     list.toggleAttribute('data-draggable', overflowing);
   }
 
-  /**
-   * Drag the strip with a pointer.
-   *
-   * @param {PointerEvent} event
-   */
+  /** @param {PointerEvent} event */
   #onPointerDown(event) {
     this.#swallowClick = false;
 
@@ -228,12 +203,7 @@ export class TabGroup extends BaseComponent {
     document.addEventListener('pointercancel', onUp, { signal: this.signal });
   }
 
-  /**
-   * Turn a vertical wheel into a horizontal one, while the strip has somewhere
-   * to go.
-   *
-   * @param {WheelEvent} event
-   */
+  /** @param {WheelEvent} event */
   #onWheel(event) {
     const list = this.refs.list;
     if (!list || !this.#overflowing) return;
@@ -249,8 +219,6 @@ export class TabGroup extends BaseComponent {
   }
 
   /**
-   * Bring the selected tab into view.
-   *
    * @param {HTMLElement|undefined} tab
    * @param {boolean} animate
    */
@@ -267,8 +235,6 @@ export class TabGroup extends BaseComponent {
   }
 
   /**
-   * A tab's box inside the list, from layout offsets so transforms are ignored.
-   *
    * @param {HTMLElement} tab
    * @returns {{ x: number, y: number, width: number, height: number }}
    */
@@ -298,12 +264,7 @@ export class TabGroup extends BaseComponent {
     return { x, y, width: tab.offsetWidth, height: tab.offsetHeight };
   }
 
-  /**
-   * Bring the chosen panel's items in one after another with the motion
-   * engine preset named in `data-panel-motion`. Opt-in per group.
-   *
-   * @param {HTMLElement|undefined} panel
-   */
+  /** @param {HTMLElement|undefined} panel */
   #playPanel(panel) {
     const preset = getPreset(this.dataset.panelMotion || '');
     if (!panel || !preset || !motionEnabled()) return;

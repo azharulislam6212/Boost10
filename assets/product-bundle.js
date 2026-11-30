@@ -1,9 +1,4 @@
-/**
- * `<product-bundle>` — the picker and the Summary panel in
- * `sections/product-bundle.liquid`.
- *
- * @module @theme/product-bundle
- */
+/** @module @theme/product-bundle */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS } from '@theme/events';
@@ -19,15 +14,11 @@ import {
   wait
 } from '@theme/utilities';
 
-/** How long a row's spinner turns for at minimum, in milliseconds. */
 const MIN_SPIN = 420;
 
-/** The theme's ease-out-expo, for the few animations started from script. */
 const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
 /**
- * One entry in the bundle.
- *
  * @typedef {Object} BundleItem
  * @property {number} productId
  * @property {number} variantId
@@ -39,8 +30,6 @@ const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
  */
 
 /**
- * The discount the Summary block configures.
- *
  * @typedef {Object} BundleDiscount
  * @property {'percentage'|'amount'} type
  * @property {number} value Percent, or cents off the bundle when `type` is `amount`.
@@ -48,8 +37,6 @@ const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
  */
 
 /**
- * How many of this row the customer asked for.
- *
  * @param {HTMLElement} row
  * @returns {number}
  */
@@ -67,8 +54,6 @@ function quantityOf(row) {
 }
 
 /**
- * Play a short entrance on an element, unless the customer asked for less motion.
- *
  * @param {Element|null} element
  * @param {Keyframe[]} keyframes
  * @param {number} [duration=420]
@@ -129,8 +114,6 @@ export class ProductBundle extends BaseComponent {
   teardown() {
     this.#clearPending();
   }
-
-  /* --------------------------------------------------------- public API -- ---- */
 
   /** @returns {HTMLElement|null} The Summary block, when the merchant has one. */
   get summary() {
@@ -227,8 +210,6 @@ export class ProductBundle extends BaseComponent {
   }
 
   /**
-   * Put a product in the first free slot.
-   *
    * @param {BundleItem} item
    * @returns {boolean} False when the bundle is full or the product is already in it.
    */
@@ -261,8 +242,6 @@ export class ProductBundle extends BaseComponent {
   }
 
   /**
-   * Take a product out, whichever slot it is in.
-   *
    * @param {number} productId
    * @returns {boolean}
    */
@@ -270,7 +249,6 @@ export class ProductBundle extends BaseComponent {
     return this.#removeAt(this.#indexOfProduct(productId));
   }
 
-  /** Empty the bundle, all the way back to how it arrived. */
   clear() {
     this.#items = [];
     this.#error('');
@@ -279,11 +257,7 @@ export class ProductBundle extends BaseComponent {
     this.render();
   }
 
-  /**
-   * Add every item to the cart in one request, then apply the discount code.
-   *
-   * @returns {Promise<Object|null>}
-   */
+  /** @returns {Promise<Object|null>} */
   async addToCart() {
     if (this.#submitting || this.#items.length === 0) return null;
 
@@ -337,7 +311,6 @@ export class ProductBundle extends BaseComponent {
     }
   }
 
-  /** Redraw every slot, the totals, the button and every row's pressed state. */
   render() {
     this.#renderSlots();
     this.#renderTotals();
@@ -358,9 +331,6 @@ export class ProductBundle extends BaseComponent {
     });
   }
 
-  /* ------------------------------------------------------ the modal -- ---- */
-
-  /** Listen to the quick add modal for a variant chosen on this bundle's behalf. */
   #bindQuickAdd() {
     const modal = this.#quickAdd;
     if (!modal) return;
@@ -374,8 +344,6 @@ export class ProductBundle extends BaseComponent {
   }
 
   /**
-   * Claim a quick add that was opened on a product this bundle sells.
-   *
    * @param {Object} [options]
    * @param {boolean} [options.redraw=false] Ask the summary to rewrite the
    *   button. Needed only on the reopen path, where nothing rendered.
@@ -462,11 +430,7 @@ export class ProductBundle extends BaseComponent {
     });
   };
 
-  /**
-   * Hand a product with options to the quick add modal.
-   *
-   * @param {HTMLElement} row
-   */
+  /** @param {HTMLElement} row */
   #openQuickAddFor(row) {
     const modal = this.#quickAdd;
     const button = row.querySelector('[data-bundle-add]');
@@ -496,8 +460,6 @@ export class ProductBundle extends BaseComponent {
   }
 
   /**
-   * Set the modal's stepper to the number the row was showing.
-   *
    * @param {HTMLElement} modal
    * @param {number} quantity
    */
@@ -514,7 +476,6 @@ export class ProductBundle extends BaseComponent {
     if (input instanceof HTMLInputElement) input.value = String(quantity);
   }
 
-  /** The row's half: its control stops spinning and stops being the pending one. */
   #releaseRow() {
     const button = this.#pendingRow?.querySelector('[data-bundle-add]');
     if (button instanceof HTMLElement) delete button.dataset.loading;
@@ -522,18 +483,12 @@ export class ProductBundle extends BaseComponent {
     this.#pendingRow = null;
   }
 
-  /** Both halves: the dismissal path and `teardown()`. */
   #clearPending() {
     this.#releaseRow();
     delete this.#quickAdd?.dataset.bundleMode;
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   /**
-   * A named part of the bundle, looked up fresh so an editor re-render of the
-   * Summary block never leaves a stale reference behind.
-   *
    * @param {string} name
    * @returns {HTMLElement|null}
    */
@@ -542,11 +497,7 @@ export class ProductBundle extends BaseComponent {
     return node instanceof HTMLElement ? node : null;
   }
 
-  /**
-   * Merge the bundle's code into whatever codes the cart already carries.
-   *
-   * @param {string} code
-   */
+  /** @param {string} code */
   async #applyCode(code) {
     const existing = (cart.state?.attributes?.discount_code || '')
       .split(',')
@@ -592,7 +543,6 @@ export class ProductBundle extends BaseComponent {
     return null;
   }
 
-  /** Put every row's stepper back to one. */
   #resetRowQuantities() {
     for (const selector of this.querySelectorAll('[data-bundle-quantity]')) {
       if (typeof (/** @type {any} */ (selector).setValue) === 'function') {
@@ -642,8 +592,6 @@ export class ProductBundle extends BaseComponent {
   }
 
   /**
-   * Spin a row's control for a beat, then hand over.
-   *
    * @param {HTMLElement} button
    * @param {() => void} then
    */
@@ -665,8 +613,6 @@ export class ProductBundle extends BaseComponent {
   }
 
   /**
-   * Which slot a control inside the Summary belongs to.
-   *
    * @param {HTMLElement} target
    * @returns {number} Index into `#items`, or -1.
    */
@@ -699,11 +645,7 @@ export class ProductBundle extends BaseComponent {
     return true;
   }
 
-  /**
-   * After a removal, focus the control that took the removed one's place.
-   *
-   * @param {number} index
-   */
+  /** @param {number} index */
   #focusSlot(index) {
     const slots = this.#part('slots')?.querySelectorAll('[data-bundle-slot]') ?? [];
     const slot = slots[Math.min(index, this.#items.length)] || slots[0];
@@ -741,7 +683,6 @@ export class ProductBundle extends BaseComponent {
     this.render();
   }
 
-  /** The next row a customer could add, in the category they are looking at. */
   #focusPicker() {
     const candidates = this.querySelectorAll(
       '[data-bundle-panel] [data-bundle-row]:not([data-in-bundle]) [data-bundle-add]:not(:disabled)'
@@ -758,7 +699,6 @@ export class ProductBundle extends BaseComponent {
     }
   }
 
-  /** Fill the slots the bundle has, and empty the ones it does not. */
   #renderSlots() {
     const slots = this.#part('slots')?.querySelectorAll('[data-bundle-slot]') ?? [];
     const full = this.isFull;
@@ -835,11 +775,7 @@ export class ProductBundle extends BaseComponent {
     }
   }
 
-  /**
-   * The discount, written for a sentence: "10%" or "$5.00".
-   *
-   * @returns {string} Empty when there is no discount value.
-   */
+  /** @returns {string} Empty when there is no discount value. */
   get #discountLabel() {
     const discount = this.discount;
     if (!discount || discount.value <= 0) return '';
@@ -847,11 +783,6 @@ export class ProductBundle extends BaseComponent {
     return discount.type === 'amount' ? formatMoney(discount.value) : `${Math.round(discount.value * 100) / 100}%`;
   }
 
-  /**
-   * The pill under the heading: the merchant's message until something is
-   * added, then how far the bundle is from its discount. Its border fills as
-   * the bundle approaches the minimum.
-   */
   #renderProgress() {
     const pill = this.#part('progress');
     const text = this.#part('progressText');
@@ -882,7 +813,6 @@ export class ProductBundle extends BaseComponent {
     }
   }
 
-  /** The button says what happens next: how many more items, or the price. */
   #renderSubmit() {
     const submit = this.#part('submit');
     if (!(submit instanceof HTMLButtonElement)) return;
@@ -903,7 +833,6 @@ export class ProductBundle extends BaseComponent {
     if (text && label.textContent !== text) label.textContent = text;
   }
 
-  /** Put every row's control into the state the bundle says it is in. */
   #syncRows() {
     const full = this.isFull;
 

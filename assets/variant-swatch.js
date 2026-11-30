@@ -1,8 +1,4 @@
-/**
- * `<variant-swatch>` — swatches on a product card.
- *
- * @module @theme/variant-swatch
- */
+/** @module @theme/variant-swatch */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS, variantChangeDetail } from '@theme/events';
@@ -12,10 +8,8 @@ export class VariantSwatch extends BaseComponent {
   /** @type {Object[]} */
   #variants = [];
 
-  /** The variant the card is actually showing, as opposed to previewing. */
   #committed = null;
 
-  /** Image URLs already requested, so intent never fetches the same one twice. */
   #preloaded = new Set();
 
   setup() {
@@ -48,8 +42,6 @@ export class VariantSwatch extends BaseComponent {
     this.#syncPressed();
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {HTMLElement[]} */
   get options() {
     return Array.from(this.querySelectorAll('[data-swatch-option]'));
@@ -65,11 +57,7 @@ export class VariantSwatch extends BaseComponent {
     return this.#committed;
   }
 
-  /**
-   * Show a value without committing to it.
-   *
-   * @param {string} value
-   */
+  /** @param {string} value */
   preview(value) {
     const variant = this.#find(value);
     if (!variant) return;
@@ -78,8 +66,6 @@ export class VariantSwatch extends BaseComponent {
   }
 
   /**
-   * Make a value the card's variant.
-   *
    * @param {string} value
    * @returns {boolean}
    */
@@ -99,8 +85,6 @@ export class VariantSwatch extends BaseComponent {
     return true;
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   /**
    * @param {string} value
    * @returns {Object|null}
@@ -118,12 +102,7 @@ export class VariantSwatch extends BaseComponent {
     this.select(option.dataset.value);
   };
 
-  /**
-   * Arrow keys move between swatches, because a row of buttons that only
-   * responds to Tab makes a keyboard user press it once per colour.
-   *
-   * @param {KeyboardEvent} event
-   */
+  /** @param {KeyboardEvent} event */
   #onKeydown = (event) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
 
@@ -154,11 +133,7 @@ export class VariantSwatch extends BaseComponent {
     this.preview(option.dataset.value);
   };
 
-  /**
-   * Fetch an image once, on first intent.
-   *
-   * @param {Object} variant
-   */
+  /** @param {Object} variant */
   #preload(variant) {
     const src = variant.featured_image?.src;
     if (!src || this.#preloaded.has(src)) return;
@@ -197,7 +172,6 @@ export class VariantSwatch extends BaseComponent {
     card.toggleAttribute('data-variant-previewing', !committed);
   }
 
-  /** Put the card back to its committed variant. */
   #restore() {
     const card = this.card;
     if (!card) return;
@@ -224,12 +198,7 @@ export class VariantSwatch extends BaseComponent {
     }
   }
 
-  /**
-   * Point the card's links at the chosen variant, so opening it lands on the
-   * colour the customer was looking at rather than the default.
-   *
-   * @param {Object} variant
-   */
+  /** @param {Object} variant */
   #syncLinks(variant) {
     const card = this.card;
     const base = this.dataset.productUrl;

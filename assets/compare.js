@@ -1,8 +1,4 @@
-/**
- * `<product-compare>` and `<compare-trigger>` — side-by-side product comparison.
- *
- * @module @theme/compare
- */
+/** @module @theme/compare */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS } from '@theme/events';
@@ -10,18 +6,8 @@ import { fetchSection } from '@theme/section-renderer';
 import { morph } from '@theme/morph';
 import { storage, themeString, announce, announceUrgent } from '@theme/utilities';
 
-/** Storage key, namespaced per shop by `storage`. */
 const STORAGE_KEY = 'compare';
 
-/* ==========================================================================
-   Shared list
-   ========================================================================== */
-
-/**
- * The comparison list. A module singleton for the same reason the cart is one:
- * the triggers on product cards, the drawer, and the count in the header all
- * need the same list, and the drawer may not be on the page at all.
- */
 export const compareList = {
   /** @returns {string[]} Product handles, in the order they were added. */
   get handles() {
@@ -43,8 +29,6 @@ export const compareList = {
   },
 
   /**
-   * Add a product.
-   *
    * @param {string} handle
    * @returns {boolean} False when the list is already full.
    */
@@ -81,18 +65,11 @@ export const compareList = {
     return this.add(handle);
   },
 
-  /** Empty the list. */
   clear() {
     this._write([]);
   },
 
-  /**
-   * Private by convention, not by syntax: `#` fields are a class feature and
-   * this is an object literal, chosen so the list can be imported and called
-   * without instantiating anything.
-   *
-   * @param {string[]} handles
-   */
+  /** @param {string[]} handles */
   _write(handles) {
     storage.set(STORAGE_KEY, handles);
 
@@ -105,11 +82,6 @@ export const compareList = {
   }
 };
 
-/* ==========================================================================
-   <compare-trigger>
-   ========================================================================== */
-
-/** The add-to-compare control on a product card. */
 export class CompareTrigger extends BaseComponent {
   static requiredRefs = ['button'];
 
@@ -136,7 +108,6 @@ export class CompareTrigger extends BaseComponent {
     return this.dataset.productHandle || '';
   }
 
-  /** Reflect the shared list. */
   render() {
     const active = compareList.has(this.handle);
 
@@ -150,16 +121,10 @@ export class CompareTrigger extends BaseComponent {
 
 defineComponent('compare-trigger', CompareTrigger);
 
-/* ==========================================================================
-   <product-compare>
-   ========================================================================== */
-
-/** The comparison bar and drawer. */
 export class ProductCompare extends BaseComponent {
   /** @type {AbortController|null} */
   #request = null;
 
-  /** The handle list already rendered, so reopening does not refetch. */
   #rendered = '';
 
   setup() {
@@ -201,28 +166,18 @@ export class ProductCompare extends BaseComponent {
     this.#request = null;
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {HTMLElement|null} */
   get drawer() {
     return this.querySelector('drawer-component');
   }
 
-  /**
-   * Open the comparison drawer, loading the table first.
-   *
-   * @returns {Promise<void>}
-   */
+  /** @returns {Promise<void>} */
   async openDrawer() {
     await this.load();
     await this.drawer?.open?.(this.refs.open);
   }
 
-  /**
-   * Fetch and render the comparison table.
-   *
-   * @returns {Promise<boolean>}
-   */
+  /** @returns {Promise<boolean>} */
   async load() {
     const handles = compareList.handles;
     const key = handles.join(',');
@@ -269,7 +224,6 @@ export class ProductCompare extends BaseComponent {
     }
   }
 
-  /** Reflect the shared list in the bar. */
   render() {
     const count = compareList.handles.length;
 

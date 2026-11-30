@@ -1,8 +1,4 @@
-/**
- * `<promo-code>` — the discount code field in the cart and cart drawer.
- *
- * @module @theme/promo-code
- */
+/** @module @theme/promo-code */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS } from '@theme/events';
@@ -21,11 +17,7 @@ export class PromoCode extends BaseComponent {
     this.render();
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /**
-   * Store a code for checkout.
-   *
    * @param {string} code
    * @returns {Promise<void>}
    */
@@ -59,11 +51,7 @@ export class PromoCode extends BaseComponent {
     }
   }
 
-  /**
-   * Clear the stored code.
-   *
-   * @returns {Promise<void>}
-   */
+  /** @returns {Promise<void>} */
   async remove() {
     this.#busy(true);
 
@@ -78,7 +66,6 @@ export class PromoCode extends BaseComponent {
     }
   }
 
-  /** Reflect the cart's current discount state. */
   render() {
     const list = this.refs.list;
     if (!(list instanceof HTMLElement)) return;
@@ -111,8 +98,6 @@ export class PromoCode extends BaseComponent {
 
     list.toggleAttribute('hidden', list.children.length === 0);
   }
-
-  /* ---------------------------------------------------------- internals -- ---- */
 
   /**
    * @param {string} code

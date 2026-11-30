@@ -1,16 +1,8 @@
-/**
- * Owns everything to do with page scrolling.
- *
- * @module @theme/scrollbar
- */
+/** @module @theme/scrollbar */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { clamp, isDesignMode, prefersReducedMotion, rafThrottle, announce, themeString } from '@theme/utilities';
 import { syncTicker } from '@theme/motion-engine';
-
-/* ==========================================================================
-   <smooth-scrollbar>
-   ========================================================================== */
 
 export class SmoothScrollbar extends BaseComponent {
   /** @type {any|null} The Lenis instance, once it has loaded. */
@@ -19,7 +11,6 @@ export class SmoothScrollbar extends BaseComponent {
   /** @type {number|null} */
   #frame = null;
 
-  /** Incremented on every setup, so a late dynamic import from a previous connection is discarded. */
   #token = 0;
 
   /** @type {(() => void)|null} */
@@ -28,17 +19,10 @@ export class SmoothScrollbar extends BaseComponent {
   /** @type {(() => void)|null} */
   #unsubscribeWake = null;
 
-  /** Consecutive frames Lenis has sat still; the loop sleeps once this runs out. */
   #idleFrames = 0;
 
-  /**
-   * The back-to-top control, looked up once.
-   *
-   * @type {Element|null|undefined} undefined until looked up, null if absent.
-   */
+  /** @type {Element|null|undefined} undefined until looked up, null if absent. */
   #backToTop;
-
-  /* ------------------------------------------------------------ lifecycle ---- */
 
   setup() {
     this.#token += 1;
@@ -66,14 +50,10 @@ export class SmoothScrollbar extends BaseComponent {
     this.#lenis = null;
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
-  /** Pause smoothing and hand scrolling back to the browser. */
   stop() {
     this.#lenis?.stop();
   }
 
-  /** Resume smoothing from the page's current position. */
   start() {
     this.#lenis?.start();
     this.#startLoop();
@@ -93,8 +73,6 @@ export class SmoothScrollbar extends BaseComponent {
   }
 
   /**
-   * Scroll to a position, element or selector.
-   *
    * @param {number|string|Element} target Offset in pixels, a selector, or an element.
    * @param {Object} [options]
    * @param {number} [options.offset=0] Extra pixels, usually a negative header height.
@@ -122,8 +100,6 @@ export class SmoothScrollbar extends BaseComponent {
     window.scrollTo({ top, behavior: jump ? 'auto' : 'smooth' });
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   /** @returns {boolean} */
   #shouldSmooth() {
     if (prefersReducedMotion()) return false;
@@ -132,11 +108,7 @@ export class SmoothScrollbar extends BaseComponent {
     return true;
   }
 
-  /**
-   * Load Lenis and start the frame loop.
-   *
-   * @param {number} token
-   */
+  /** @param {number} token */
   async #initLenis(token) {
     let Lenis;
 
@@ -168,7 +140,6 @@ export class SmoothScrollbar extends BaseComponent {
     this.#startLoop();
   }
 
-  /** Take on whatever scroll position the browser restored. */
   #adoptRestoredScroll() {
     const adopt = () => {
       const lenis = this.#lenis;
@@ -192,10 +163,6 @@ export class SmoothScrollbar extends BaseComponent {
     }
   }
 
-  /**
-   * Drive Lenis only while it is animating. A loop that never sleeps keeps the
-   * main thread busy on a page nobody is scrolling.
-   */
   #startLoop() {
     this.#idleFrames = 0;
     if (this.#frame !== null || !this.#lenis) return;
@@ -209,8 +176,6 @@ export class SmoothScrollbar extends BaseComponent {
         return;
       }
 
-      // After a sleep, measure the first step from one frame ago, using the
-      // rAF clock itself, so the first wheel frame is neither skipped nor a jump.
       if (waking) {
         lenis.time = time - 1000 / 60;
         waking = false;
@@ -239,16 +204,10 @@ export class SmoothScrollbar extends BaseComponent {
 
   /** @param {{ scroll: number, progress: number }} state */
   #onLenisScroll = (state) => {
-    // Parallax and the sticky header read scrollY in the same frame Lenis
-    // moved it. On their own rAF they run a frame behind and visibly shake.
     syncTicker();
     this.#publishProgress(state?.progress ?? this.progress, state?.scroll ?? window.scrollY);
   };
 
-  /**
-   * Keep progress reporting alive when Lenis is disabled, so the scroll-to-top
-   * control and any progress indicators behave identically either way.
-   */
   #trackProgressNatively() {
     const update = rafThrottle(() => this.#publishProgress(this.progress, window.scrollY));
 
@@ -283,11 +242,6 @@ export class SmoothScrollbar extends BaseComponent {
 
 defineComponent('smooth-scrollbar', SmoothScrollbar);
 
-/* ==========================================================================
-   <scroll-to-top>
-   ========================================================================== */
-
-/** A back-to-top control that appears once the customer has scrolled far enough. */
 export class ScrollToTop extends BaseComponent {
   static requiredRefs = ['button'];
 
@@ -300,8 +254,6 @@ export class ScrollToTop extends BaseComponent {
 
     this.on(this.refs.button, 'click', this.#onClick);
 
-    // Watch the page itself as well: <smooth-scrollbar> only reports while it
-    // is on the page, and without it the button never hid again at the top.
     const sync = rafThrottle(() => this.updateFromScroll(window.scrollY, this.#nativeProgress()));
     this.on(window, 'scroll', sync, { passive: true });
     this.on(window, 'resize', sync, { passive: true });
@@ -309,11 +261,7 @@ export class ScrollToTop extends BaseComponent {
     this.updateFromScroll(window.scrollY, this.#nativeProgress());
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /**
-   * Called directly by `<smooth-scrollbar>` on every scroll frame.
-   *
    * @param {number} scrollY
    * @param {number} [progress]
    */
@@ -331,10 +279,6 @@ export class ScrollToTop extends BaseComponent {
     this.#applyVisibility(shouldShow);
   }
 
-  /**
-   * Scroll the page back to the top and return focus to the start of the
-   * document.
-   */
   scrollToTop() {
     const scrollbar = document.querySelector('smooth-scrollbar');
 
@@ -349,8 +293,6 @@ export class ScrollToTop extends BaseComponent {
 
     announce(themeString('backToTop', ''));
   }
-
-  /* ---------------------------------------------------------- internals -- ---- */
 
   /** @returns {number} */
   #nativeProgress() {
@@ -372,9 +314,5 @@ export class ScrollToTop extends BaseComponent {
 }
 
 defineComponent('scroll-to-top', ScrollToTop);
-
-/* Scroll restoration on reload and back/forward lives in
-   snippets/scroll-restore.liquid, so it runs before any module loads. */
-
 
 export default SmoothScrollbar;

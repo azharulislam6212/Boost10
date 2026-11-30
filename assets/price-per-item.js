@@ -1,19 +1,8 @@
-/**
- * Quantity price breaks: `<volume-pricing>` shows the tier table,
- * `<price-per-item>` the per-unit price the customer is about to pay, and
- * `<variant-cart-qty>` the quantity already in the cart — which counts toward
- * the tier, so all three read the same number.
- *
- * @module @theme/price-per-item
- */
+/** @module @theme/price-per-item */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS } from '@theme/events';
 import { formatMoney, themeString } from '@theme/utilities';
-
-/* ==========================================================================
-   Shared reading
-   ========================================================================== */
 
 /**
  * @typedef {Object} PriceBreak
@@ -22,9 +11,6 @@ import { formatMoney, themeString } from '@theme/utilities';
  */
 
 /**
- * Parses the `[data-tiers]` payload an element carries, or borrows the one on
- * the `<volume-pricing>` in the same product.
- *
  * @param {Element} element
  * @returns {Map<string, PriceBreak[]>} Keyed by variant id, ascending by quantity.
  */
@@ -60,8 +46,6 @@ function readTiers(element) {
 }
 
 /**
- * How many of a variant are already in the cart.
- *
  * @param {Object|null} state A cart object, as returned by Shopify.
  * @param {string|null} variantId
  * @returns {number}
@@ -75,8 +59,6 @@ function cartQuantity(state, variantId) {
 }
 
 /**
- * The last tier whose minimum has been met.
- *
  * @param {PriceBreak[]} tiers Ascending by quantity.
  * @param {number} quantity
  * @returns {PriceBreak|null}
@@ -92,16 +74,7 @@ function tierFor(tiers, quantity) {
   return match;
 }
 
-/* ==========================================================================
-   The shared half of all three elements
-   ========================================================================== */
-
-/**
- * Tracks the selected variant, the quantity in the form and the quantity
- * already in the cart, and calls `render()` whenever any of them moves.
- *
- * @abstract
- */
+/** @abstract */
 class PriceBreakComponent extends BaseComponent {
   /** @type {Map<string, PriceBreak[]>} */
   #tiers = new Map();
@@ -109,10 +82,8 @@ class PriceBreakComponent extends BaseComponent {
   /** @type {string|null} */
   #variantId = null;
 
-  /** Unit price of the selected variant, in cents, before any break. */
   #variantPrice = 0;
 
-  /** What the quantity input is showing. */
   #quantity = 1;
 
   /** @type {Object|null} */
@@ -141,19 +112,12 @@ class PriceBreakComponent extends BaseComponent {
     this.render();
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {HTMLElement|Document} */
   get root() {
     return this.closest('[data-product-root]') || document;
   }
 
-  /**
-   * Tiers for the selected variant, borrowed from the `<volume-pricing>` in the
-   * same product when this element carries none of its own.
-   *
-   * @returns {PriceBreak[]}
-   */
+  /** @returns {PriceBreak[]} */
   get tiers() {
     if (!this.#variantId) return [];
 
@@ -168,12 +132,7 @@ class PriceBreakComponent extends BaseComponent {
     return this.#tiers.get(this.#variantId) ?? [];
   }
 
-  /**
-   * Cart quantity plus what the form is about to add — the number Shopify will
-   * price the line at.
-   *
-   * @returns {number}
-   */
+  /** @returns {number} */
   get effectiveQuantity() {
     return this.inCart + Math.max(0, this.#quantity);
   }
@@ -197,8 +156,6 @@ class PriceBreakComponent extends BaseComponent {
   }
 
   /**
-   * Whole percent saved against the variant's own price.
-   *
    * @param {number} price Unit price in cents.
    * @returns {number}
    */
@@ -207,10 +164,7 @@ class PriceBreakComponent extends BaseComponent {
     return Math.round(((this.#variantPrice - price) / this.#variantPrice) * 100);
   }
 
-  /** Subclasses draw themselves here. */
   render() {}
-
-  /* ---------------------------------------------------------- internals -- ---- */
 
   /** @param {Object|null|undefined} variant */
   #onVariant(variant) {
@@ -262,15 +216,9 @@ class PriceBreakComponent extends BaseComponent {
   }
 }
 
-/* ==========================================================================
-   <volume-pricing>
-   ========================================================================== */
-
-/** The tier table, with the tier currently in force marked. */
 export class VolumePricing extends PriceBreakComponent {
   static requiredRefs = ['list'];
 
-  /** Whether the merchant's row limit has been lifted by the customer. */
   #expanded = false;
 
   setup() {
@@ -308,8 +256,6 @@ export class VolumePricing extends PriceBreakComponent {
 
     this.#renderToggle(tiers.length, limit);
   }
-
-  /* ---------------------------------------------------------- internals -- ---- */
 
   /**
    * @param {PriceBreak} tier
@@ -373,11 +319,6 @@ export class VolumePricing extends PriceBreakComponent {
 
 defineComponent('volume-pricing', VolumePricing);
 
-/* ==========================================================================
-   <price-per-item>
-   ========================================================================== */
-
-/** The per-unit price for the quantity the customer has chosen. */
 export class PricePerItem extends PriceBreakComponent {
   static requiredRefs = ['amount'];
 
@@ -405,11 +346,6 @@ export class PricePerItem extends PriceBreakComponent {
 
 defineComponent('price-per-item', PricePerItem);
 
-/* ==========================================================================
-   <variant-cart-qty>
-   ========================================================================== */
-
-/** "3 already in your cart" — the head start toward the next tier. */
 export class VariantCartQty extends PriceBreakComponent {
   static requiredRefs = ['label'];
 

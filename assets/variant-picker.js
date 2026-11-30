@@ -1,18 +1,9 @@
-/**
- * `<variant-picker>`, `<variant-swatches>`, `<inventory-status>`,
- * `<product-sku>` and `<pickup-availability>`.
- *
- * @module @theme/variant-picker
- */
+/** @module @theme/variant-picker */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS, variantChangeDetail } from '@theme/events';
 import { parseJSONScript, themeString, announce, debounce, fetchConfig, parseResponse, getRoute } from '@theme/utilities';
 import { morph } from '@theme/morph';
-
-/* ==========================================================================
-   <variant-picker>
-   ========================================================================== */
 
 export class VariantPicker extends BaseComponent {
   /** @type {Object[]} */
@@ -31,8 +22,6 @@ export class VariantPicker extends BaseComponent {
     this.#syncIdInput();
     this.#announceReady();
   }
-
-  /* --------------------------------------------------------- public API -- ---- */
 
   /**
    * @returns {Object|null} The selected variant, or null when the combination
@@ -66,8 +55,6 @@ export class VariantPicker extends BaseComponent {
   }
 
   /**
-   * Select a variant by id.
-   *
    * @param {number|string} id
    * @returns {boolean} True when the variant exists in this product.
    */
@@ -84,8 +71,6 @@ export class VariantPicker extends BaseComponent {
   }
 
   /**
-   * Select one option value.
-   *
    * @param {number} position One-based option position.
    * @param {string} value
    * @param {Object} [options]
@@ -98,7 +83,6 @@ export class VariantPicker extends BaseComponent {
     const input = group.querySelector(`input[value="${CSS.escape(value)}"]`);
     if (input instanceof HTMLInputElement) {
       input.checked = true;
-      // A `<custom-select>` trigger shows the value; checking a radio fires no change.
       input.closest('custom-select')?.sync?.();
     } else {
       const select = group.querySelector('select');
@@ -116,13 +100,7 @@ export class VariantPicker extends BaseComponent {
     return Boolean(this.#variants.find((item) => String(item.id) === String(id))?.available);
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
-  /**
-   * A control inside the picker was used.
-   *
-   * @param {Event} [event]
-   */
+  /** @param {Event} [event] */
   #onChange = (event) => {
     const target = event?.target;
     if (target instanceof Element && !target.closest('[data-option-index]')) return;
@@ -134,10 +112,6 @@ export class VariantPicker extends BaseComponent {
     this.#commit(variant);
   };
 
-  /**
-   * Echo each option's chosen value beside its own heading — the
-   * "Choose Flavour :  Fresh Watermelon" line.
-   */
   #syncSelectedLabels() {
     const chosen = this.selectedOptions;
 
@@ -184,7 +158,6 @@ export class VariantPicker extends BaseComponent {
     );
   }
 
-  /** Say what is selected, once, to whatever was already listening. */
   #announceReady() {
     this.dispatch(
       EVENTS.VARIANT_READY,
@@ -206,7 +179,6 @@ export class VariantPicker extends BaseComponent {
     );
   }
 
-  /** Mark each option value as available, sold out or non-existent. */
   #markAvailability() {
     const selected = this.selectedOptions;
 
@@ -244,7 +216,6 @@ export class VariantPicker extends BaseComponent {
     }
   }
 
-  /** Write the chosen id onto every field that carries it. */
   #syncIdInput() {
     const inputs = [...this.querySelectorAll('[name="id"]')];
 
@@ -263,12 +234,7 @@ export class VariantPicker extends BaseComponent {
     }
   }
 
-  /**
-   * Keep the address bar on the selected variant, so the page can be shared,
-   * bookmarked and refreshed onto the same choice.
-   *
-   * @param {Object} variant
-   */
+  /** @param {Object} variant */
   #updateUrl(variant) {
     if (this.dataset.updateUrl === 'false') return;
 
@@ -280,11 +246,6 @@ export class VariantPicker extends BaseComponent {
 
 defineComponent('variant-picker', VariantPicker);
 
-/* ==========================================================================
-   <variant-swatches>
-   ========================================================================== */
-
-/** Swatch presentation for one option. */
 export class VariantSwatches extends BaseComponent {
   setup() {
     this.#applyLimit();
@@ -296,14 +257,11 @@ export class VariantSwatches extends BaseComponent {
     }
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {HTMLElement[]} */
   get swatches() {
     return Array.from(this.querySelectorAll('[data-swatch-item]'));
   }
 
-  /** Reveal every swatch. */
   expand() {
     for (const item of this.swatches) item.removeAttribute('hidden');
     this.refs.more?.setAttribute('hidden', '');
@@ -312,8 +270,6 @@ export class VariantSwatches extends BaseComponent {
     const limit = Number(this.dataset.maxVisible) || 5;
     this.swatches[limit]?.querySelector('input')?.focus({ preventScroll: true });
   }
-
-  /* ---------------------------------------------------------- internals -- ---- */
 
   #applyLimit() {
     const limit = Number(this.dataset.maxVisible) || 0;
@@ -353,11 +309,6 @@ export class VariantSwatches extends BaseComponent {
 
 defineComponent('variant-swatches', VariantSwatches);
 
-/* ==========================================================================
-   <inventory-status>
-   ========================================================================== */
-
-/** The stock line under the buy button. */
 export class InventoryStatus extends BaseComponent {
   static requiredRefs = ['label'];
 
@@ -406,8 +357,6 @@ export class InventoryStatus extends BaseComponent {
   }
 
   /**
-   * The bar only appears at or below the threshold.
-   *
    * @param {string} state
    * @param {number} quantity
    * @param {number} threshold
@@ -433,11 +382,6 @@ export class InventoryStatus extends BaseComponent {
 
 defineComponent('inventory-status', InventoryStatus);
 
-/* ==========================================================================
-   <product-sku>
-   ========================================================================== */
-
-/** The SKU or barcode line, updated when the variant changes. */
 export class ProductSku extends BaseComponent {
   static requiredRefs = ['value'];
 
@@ -476,11 +420,6 @@ export class ProductSku extends BaseComponent {
 
 defineComponent('product-sku', ProductSku);
 
-/* ==========================================================================
-   <pickup-availability>
-   ========================================================================== */
-
-/** Local pickup availability for the selected variant. */
 export class PickupAvailability extends BaseComponent {
   /** @type {AbortController|null} */
   #request = null;
@@ -557,7 +496,6 @@ export class PickupAvailability extends BaseComponent {
     }
   }
 
-  /** Hide and empty the panel. */
   clear() {
     this.hidden = true;
     if (this.refs.content instanceof HTMLElement) this.refs.content.replaceChildren();

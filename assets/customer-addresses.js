@@ -1,14 +1,9 @@
-/**
- * `<customer-address-form>` — the address book on `/account/addresses`.
- *
- * @module @theme/customer-addresses
- */
+/** @module @theme/customer-addresses */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { getFocusableElements, themeString, announce } from '@theme/utilities';
 
 export class CustomerAddressForm extends BaseComponent {
-  /** The control that opened the form currently showing. */
   #opener = null;
 
   setup() {
@@ -27,16 +22,12 @@ export class CustomerAddressForm extends BaseComponent {
     });
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {boolean} */
   get usesModal() {
     return this.dataset.modal === 'true';
   }
 
   /**
-   * Show an address form.
-   *
    * @param {string} id `new`, or an address id.
    * @param {HTMLElement} [opener] Focus returns here on close.
    */
@@ -63,11 +54,7 @@ export class CustomerAddressForm extends BaseComponent {
     first?.focus({ preventScroll: true });
   }
 
-  /**
-   * Hide an address form and return focus.
-   *
-   * @param {string} id
-   */
+  /** @param {string} id */
   close(id) {
     const form = this.querySelector(`[data-address-form="${CSS.escape(id)}"]`);
     if (form instanceof HTMLElement) form.hidden = true;
@@ -81,11 +68,7 @@ export class CustomerAddressForm extends BaseComponent {
     this.#opener = null;
   }
 
-  /**
-   * Confirm and submit a deletion.
-   *
-   * @param {HTMLFormElement} form
-   */
+  /** @param {HTMLFormElement} form */
   confirmDelete(form) {
     const label = form.dataset.addressLabel || '';
     const message = themeString('addressDeleteConfirm', '', { address: label });
@@ -94,8 +77,6 @@ export class CustomerAddressForm extends BaseComponent {
 
     form.submit();
   }
-
-  /* ---------------------------------------------------------- internals -- ---- */
 
   /** @param {MouseEvent} event */
   #onClick = (event) => {
@@ -132,7 +113,6 @@ export class CustomerAddressForm extends BaseComponent {
     this.#syncProvinces(select);
   };
 
-  /** Populate every province select on first render. */
   #initCountries() {
     for (const select of this.querySelectorAll('select[data-country]')) {
       if (select.dataset.default) select.value = select.dataset.default;
@@ -140,11 +120,7 @@ export class CustomerAddressForm extends BaseComponent {
     }
   }
 
-  /**
-   * Rebuild the province select for the selected country.
-   *
-   * @param {HTMLSelectElement} countrySelect
-   */
+  /** @param {HTMLSelectElement} countrySelect */
   #syncProvinces(countrySelect) {
     const group = countrySelect.closest('form') || this;
     const province = group.querySelector('select[data-province]');
@@ -180,9 +156,6 @@ export class CustomerAddressForm extends BaseComponent {
   }
 
   /**
-   * Shopify writes the province list into `data-provinces` on each country
-   * option as a JSON array.
-   *
    * @param {HTMLOptionElement|undefined} option
    * @returns {Array|null}
    */

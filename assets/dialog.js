@@ -1,11 +1,4 @@
-/**
- * Every overlay in the theme: modals, drawers and the quick option
- * drawer. They live in one file because they share one behaviour — taking over
- * the page, trapping focus, and giving both back cleanly — and duplicating that
- * across four files is how overlays start behaving differently from each other.
- *
- * @module @theme/dialog
- */
+/** @module @theme/dialog */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { ShadowComponent } from '@theme/shadow-component';
@@ -21,18 +14,9 @@ import {
   uniqueId
 } from '@theme/utilities';
 
-/* ==========================================================================
-   Shared overlay behaviour
-   ========================================================================== */
-
-/**
- * Base class for anything that covers the page. Not registered: it has no tag
- * of its own and is only ever extended.
- */
 export class Overlay extends BaseComponent {
   static requiredRefs = ['dialog'];
 
-  /** Which side the panel animates from. Overridden by subclasses. */
   static defaultPlacement = 'center';
 
   /** @type {(() => void)|null} */
@@ -43,8 +27,6 @@ export class Overlay extends BaseComponent {
 
   /** @type {boolean} */
   #open = false;
-
-  /* ------------------------------------------------------------ lifecycle ---- */
 
   setup() {
     if (!this.id) this.id = uniqueId('overlay');
@@ -66,8 +48,6 @@ export class Overlay extends BaseComponent {
     if (this.#open) this.#release();
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {boolean} */
   get isOpen() {
     return this.#open;
@@ -78,11 +58,7 @@ export class Overlay extends BaseComponent {
     return this.dataset.overlayType || 'drawer';
   }
 
-  /**
-   * How long the entrance runs, in milliseconds.
-   *
-   * @returns {number}
-   */
+  /** @returns {number} */
   get enterDuration() {
     return 320;
   }
@@ -93,8 +69,6 @@ export class Overlay extends BaseComponent {
   }
 
   /**
-   * Open the overlay.
-   *
    * @param {HTMLElement} [trigger] The control that opened it. Focus returns here on close.
    * @returns {Promise<void>} Resolves once the entrance animation has finished.
    */
@@ -139,11 +113,7 @@ export class Overlay extends BaseComponent {
     this.afterOpen();
   }
 
-  /**
-   * Close the overlay and return focus to whatever opened it.
-   *
-   * @returns {Promise<void>}
-   */
+  /** @returns {Promise<void>} */
   async close() {
     if (!this.#open) return;
 
@@ -170,23 +140,12 @@ export class Overlay extends BaseComponent {
     return this.#open ? this.close() : this.open(trigger);
   }
 
-  /* ------------------------------------------------------------- hooks --- */
-
-  /** Runs after the dialog is shown but before focus moves. Subclasses may await work here. */
   async beforeOpen() {}
 
-  /** Runs once the entrance animation has finished. */
   afterOpen() {}
 
-  /** Runs once the overlay is fully closed. */
   afterClose() {}
 
-  /**
-   * Cancel any previous WAAPI animation on the panel before starting a new
-   * direction. This is important when a modal is closed while its entrance
-   * animation is still settling: reversing an already-running animation can
-   * briefly expose the CSS transform and makes the panel appear to jump.
-   */
   #cancelContentAnimations() {
     if (!(this.refs.content instanceof HTMLElement)) return;
     for (const animation of this.refs.content.getAnimations()) animation.cancel();
@@ -234,12 +193,6 @@ export class Overlay extends BaseComponent {
     ];
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
-  /**
-   * Release focus, scroll and trigger state. Idempotent, because a native
-   * `close` event and an explicit `close()` call can both reach it.
-   */
   #release() {
     if (!this.#open) return;
     this.#open = false;
@@ -283,11 +236,7 @@ export class Overlay extends BaseComponent {
     }
   };
 
-  /**
-   * Close buttons inside the overlay, and clicks on the backdrop.
-   *
-   * @param {MouseEvent} event
-   */
+  /** @param {MouseEvent} event */
   #onDialogClick = (event) => {
     const target = event.target instanceof Element ? event.target : null;
 
@@ -311,15 +260,7 @@ export class Overlay extends BaseComponent {
   };
 }
 
-/* ==========================================================================
-   <modal-dialog>
-   ========================================================================== */
-
-/**
- * The entrances a modal can make.
- *
- * @type {Record<string, Keyframe>}
- */
+/** @type {Record<string, Keyframe>} */
 const MODAL_ENTRANCES = {
   fade: { opacity: 0 },
   'fade-up': { opacity: 0, transform: 'translate3d(0, 24px, 0)' },
@@ -329,13 +270,8 @@ const MODAL_ENTRANCES = {
   'rise': { opacity: 0, transform: 'translate3d(0, 12px, 0) scale(0.98)' }
 };
 
-/** The entrance a modal makes when it names none. Unchanged from before these existed. */
 const MODAL_ENTRANCE_DEFAULT = 'rise';
 
-/**
- * A centred modal. Used for size guides, share sheets, address forms and
- * anything else that interrupts the page rather than sitting beside it.
- */
 export class ModalDialog extends Overlay {
   get overlayType() {
     return this.dataset.overlayType || 'modal';
@@ -362,15 +298,6 @@ export class ModalDialog extends Overlay {
 
 defineComponent('modal-dialog', ModalDialog);
 
-/* ==========================================================================
-   <drawer-component>
-   ========================================================================== */
-
-/**
- * An edge drawer. `data-placement` accepts `start`, `end`, `top` or `bottom`;
- * `start` and `end` are logical, so a right-hand drawer in English becomes a
- * left-hand drawer in Arabic without a second stylesheet.
- */
 export class DrawerComponent extends Overlay {
   get overlayType() {
     return this.dataset.overlayType || 'drawer';
@@ -406,11 +333,6 @@ export class DrawerComponent extends Overlay {
 
 defineComponent('drawer-component', DrawerComponent);
 
-/* ==========================================================================
-   <quick-add-modal>
-   ========================================================================== */
-
-/** A modal that renders a product's options on demand. */
 export class QuickAddModal extends ModalDialog {
   /** @type {AbortController|null} */
   #request = null;
@@ -422,10 +344,6 @@ export class QuickAddModal extends ModalDialog {
     return 'quick-add';
   }
 
-  /**
-   * Fetch the product markup before focus moves, so a screen reader is not sent
-   * into an empty modal.
-   */
   async beforeOpen() {
     const url = this.dataset.pendingUrl;
     const sectionId = this.dataset.pendingSection || 'quick-add';
@@ -435,8 +353,6 @@ export class QuickAddModal extends ModalDialog {
   }
 
   /**
-   * Load a product into the modal.
-   *
    * @param {string} url Product URL.
    * @param {string} [sectionId='quick-add']
    * @returns {Promise<void>}
@@ -479,8 +395,6 @@ export class QuickAddModal extends ModalDialog {
   }
 
   /**
-   * Record which product a trigger asked for before the base class opens.
-   *
    * @param {HTMLElement} [trigger]
    * @returns {Promise<void>}
    */

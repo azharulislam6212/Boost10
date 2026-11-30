@@ -29,9 +29,6 @@
   assign cs_label = 'accessibility.carousel' | t
   assign card_sizes = '(min-width: 750px) 280px, 240px'
 
-  # Only a carousel in the first two sections can hold the LCP image. Further
-  # down, eager, high-priority cards only take bandwidth from it.
-  # section.index is nil on a Section Rendering API re-render: lazy then.
   assign first_view = false
   if section.index != nil and section.index <= 2
     assign first_view = true
@@ -87,10 +84,6 @@
         {%- else -%}
           {%- for product in product_source limit: product_limit -%}
             {%- liquid
-              # In the first view, every card that can be on screen at load is
-              # eager with high fetch priority: two across plus the next one
-              # peeking in. Any of them can be the LCP image (on a narrow
-              # screen it was the second card, which was lazy and waited).
               assign card_priority = false
               if first_view and forloop.index <= 3
                 assign card_priority = true
@@ -147,7 +140,6 @@
 }
 
 @layer overrides {
-  /* ---- a short controls bar, centred under the cards ---- */
   .product-carousel .carousel-controls {
     justify-content: center;
     gap: var(--space-3);
@@ -160,7 +152,6 @@
     block-size: 2px;
   }
 
-  /* ---- fixed-width cards: the strip shows as many as fit ---- */
   .product-carousel > .carousel-shell {
     --grid-gap-x: var(--product-carousel-gap-mobile, 12px);
     --carousel-slide-size: min(24rem, 100%);

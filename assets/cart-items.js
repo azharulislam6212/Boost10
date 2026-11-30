@@ -1,17 +1,9 @@
-/**
- * The editable cart line list, plus the two things that sit alongside it:
- *
- * @module @theme/cart-items
- */
+/** @module @theme/cart-items */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS } from '@theme/events';
 import { cart } from '@theme/cart-drawer';
 import { debounce, themeString, announce, announceUrgent } from '@theme/utilities';
-
-/* ==========================================================================
-   <cart-items>
-   ========================================================================== */
 
 export class CartItems extends BaseComponent {
   setup() {
@@ -25,11 +17,7 @@ export class CartItems extends BaseComponent {
     if (this.dataset.sectionId) cart.unregisterSection(this.dataset.sectionId);
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /**
-   * Change a line's quantity.
-   *
    * @param {string} key Line item key.
    * @param {number} quantity
    * @returns {Promise<void>}
@@ -43,14 +31,10 @@ export class CartItems extends BaseComponent {
     try {
       const data = await cart.changeItem({ key, quantity });
 
-      // A discount change gives the line a new key. Follow the variant to it
-      // rather than treating the old key's absence as "0 available".
       const item =
         data?.items?.find((entry) => entry.key === key) ||
         (variantId ? data?.items?.find((entry) => String(entry.variant_id) === variantId) : null);
 
-      // The stock limit is whatever Shopify actually let through, never a
-      // guess from the product's inventory across every location.
       if (item && quantity > 0 && item.quantity < quantity) {
         const message = themeString('cartQuantityError', '', { quantity: item.quantity });
         const current = this.#lineFor(item.key) || line;
@@ -60,8 +44,6 @@ export class CartItems extends BaseComponent {
     } catch (error) {
       if (error?.name === 'AbortError') return;
 
-      // Shopify's description ("You can only add 3 of …") is already in the
-      // store's language; anything else falls back to the plain cart error.
       const message = error?.message || themeString('cartError', '');
 
       this.#setLineError(line, message);
@@ -72,8 +54,6 @@ export class CartItems extends BaseComponent {
   }
 
   /**
-   * Remove a line.
-   *
    * @param {string} key
    * @returns {Promise<void>}
    */
@@ -91,8 +71,6 @@ export class CartItems extends BaseComponent {
       this.#setLineBusy(line, false);
     }
   }
-
-  /* ---------------------------------------------------------- internals -- ---- */
 
   /** @param {CustomEvent} event */
   #onQuantityChange = (event) => {
@@ -155,11 +133,6 @@ export class CartItems extends BaseComponent {
 
 defineComponent('cart-items', CartItems);
 
-/* ==========================================================================
-   <cart-note>
-   ========================================================================== */
-
-/** The order note. */
 export class CartNote extends BaseComponent {
   static requiredRefs = ['input'];
 
@@ -170,11 +143,7 @@ export class CartNote extends BaseComponent {
     this.on(this.refs.input, 'blur', () => this.save());
   }
 
-  /**
-   * Persist the note.
-   *
-   * @returns {Promise<void>}
-   */
+  /** @returns {Promise<void>} */
   async save() {
     const value = this.refs.input.value;
     if (value === this.#lastSaved) return;
@@ -201,11 +170,6 @@ export class CartNote extends BaseComponent {
 
 defineComponent('cart-note', CartNote);
 
-/* ==========================================================================
-   <gift-wrap-toggle>
-   ========================================================================== */
-
-/** Adds or removes a gift wrap product. */
 export class GiftWrapToggle extends BaseComponent {
   static requiredRefs = ['checkbox'];
 

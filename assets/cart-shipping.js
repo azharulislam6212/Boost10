@@ -1,8 +1,4 @@
-/**
- * `<shipping-calculator>` — an estimate of shipping rates before checkout.
- *
- * @module @theme/cart-shipping
- */
+/** @module @theme/cart-shipping */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { getRoute, formatMoney, themeString, announce, announceUrgent, parseJSONAttribute } from '@theme/utilities';
@@ -35,13 +31,7 @@ export class ShippingCalculator extends BaseComponent {
     this.#request = null;
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
-  /**
-   * Look up rates for the entered destination.
-   *
-   * @returns {Promise<Array>} The rates returned by Shopify.
-   */
+  /** @returns {Promise<Array>} The rates returned by Shopify. */
   async calculate() {
     const country = this.refs.country.value;
     const province = this.refs.province?.value || '';
@@ -89,12 +79,6 @@ export class ShippingCalculator extends BaseComponent {
     }
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
-  /**
-   * Repopulate the province select for the selected country, and hide it
-   * entirely for countries that have none.
-   */
   #syncProvinces() {
     const select = this.refs.province;
     if (!(select instanceof HTMLSelectElement)) return;

@@ -1,9 +1,4 @@
-/**
- * `<media-coordinator>` — keeps the product gallery in step with the selected
- * variant.
- *
- * @module @theme/media-coordinator
- */
+/** @module @theme/media-coordinator */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS } from '@theme/events';
@@ -21,8 +16,6 @@ export class MediaCoordinator extends BaseComponent {
     }
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {HTMLElement} The nearest product container, or the document. */
   get root() {
     return this.closest('[data-product-root]') || document;
@@ -38,8 +31,6 @@ export class MediaCoordinator extends BaseComponent {
   }
 
   /**
-   * Show the media associated with a variant.
-   *
    * @param {Object|null} variant
    * @param {Object} [options]
    * @param {boolean} [options.animate=true]
@@ -79,8 +70,6 @@ export class MediaCoordinator extends BaseComponent {
   }
 
   /**
-   * Show only the media that belongs to the selected variant.
-   *
    * @param {Object} variant
    * @param {HTMLElement} gallery
    */
@@ -102,16 +91,12 @@ export class MediaCoordinator extends BaseComponent {
     gallery.querySelector('media-thumbnails')?.setActive?.(variant.featured_media?.id ?? null);
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   /** @returns {HTMLElement|null} */
   #picker() {
     return this.root.querySelector?.('variant-picker') || null;
   }
 
   /**
-   * Build a lowercase option name to value map for a variant.
-   *
    * @param {Object} variant
    * @returns {Map<string, string>}
    */
@@ -168,8 +153,6 @@ export class MediaCoordinator extends BaseComponent {
   }
 
   /**
-   * Show only media tagged for this variant, plus any untagged media.
-   *
    * @param {Object} variant
    * @param {HTMLElement} gallery
    */

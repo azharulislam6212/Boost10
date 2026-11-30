@@ -1,25 +1,11 @@
-/**
- * `<motion-effect>` is the declarative face of the motion engine. A Liquid
- * section requests an animation without a line of JavaScript:
- *
- * @module @theme/motion-effect
- */
+/** @module @theme/motion-effect */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { reveal, parallax, marquee, unsplitText, getPreset, motionEnabled, subscribeToTicker, EASING } from '@theme/motion-engine';
 import { isDesignMode } from '@theme/utilities';
 
-/** Effects that run continuously rather than once on entry. */
 const CONTINUOUS = new Set(['parallax', 'marquee']);
 
-/**
- * How far from the viewport a reveal is prepared. Preparing one splits its
- * text and writes every piece's starting state; done for the whole page at
- * load that was thousands of elements of DOM and style work before anything
- * far down could be seen. Content is prepared once it comes this close, in
- * either direction, so it is ready long before it can scroll into view and
- * the animation itself is unchanged.
- */
 const PREPARE_MARGIN = '150% 0px';
 
 /** @type {IntersectionObserver|null} */
@@ -29,11 +15,6 @@ let prepareObserver = null;
 const preparers = new WeakMap();
 
 /**
- * Run `prepare` once `host` comes within PREPARE_MARGIN of the viewport. One
- * shared observer: no layout is read per host, and hosts are handed back in
- * the order they were registered, which is document order, so a parent is
- * still prepared before the hosts inside it.
- *
  * @param {Element} host
  * @param {() => void} prepare
  * @returns {() => void} Cancel.
@@ -61,24 +42,12 @@ function whenNear(host, prepare) {
   };
 }
 
-/**
- * True once the Theme Editor preview has finished its first load. Anything that
- * connects after that is a section the editor re-rendered.
- *
- * @type {boolean}
- */
+/** @type {boolean} */
 let editorReady = false;
 
-/**
- * What each motion element last ran in the editor, keyed by where it sits. A
- * re-render whose animation settings differ from last time is the merchant
- * trying a new effect, so that one plays; any other edit still just appears.
- *
- * @type {Map<string, string>}
- */
+/** @type {Map<string, string>} */
 const editorSignatures = new Map();
 
-/** The data attributes that describe an animation. */
 const SIGNATURE_KEYS = ['effect', 'duration', 'delay', 'stagger', 'distance', 'easing', 'target', 'children', 'speed', 'direction'];
 
 if (isDesignMode()) {
@@ -90,13 +59,7 @@ if (isDesignMode()) {
 }
 
 export class MotionEffect extends BaseComponent {
-  /**
-   * A decorator, not an owner. This element wraps whatever content a section or
-   * a block hands it and animates it — it never reads `this.refs`, so it must
-   * not stop a ref inside it from reaching the component around it.
-   *
-   * @type {boolean}
-   */
+  /** @type {boolean} */
   static refBoundary = false;
 
   /** @type {(() => void)|null} */
@@ -105,25 +68,15 @@ export class MotionEffect extends BaseComponent {
   /** @type {{ destroy: () => void, play?: () => void, pause?: () => void }|null} */
   #instance = null;
 
-  /** Cancels a reveal still waiting to be prepared. @type {(() => void)|null} */
+  /** @type {(() => void)|null} */
   #cancelPrepare = null;
 
-  /** True inside `replay()`, which always animates. @type {boolean} */
+  /** @type {boolean} */
   #replaying = false;
 
-  /** Waiting for the parser to finish this element's content. @type {boolean} */
+  /** @type {boolean} */
   #waitingForParse = false;
 
-  /* ------------------------------------------------------------ lifecycle ---- */
-
-  /**
-   * This module loads `async`, so it runs while the document is still
-   * streaming in. A host the parser has already closed starts now. One it is
-   * still filling, or has not reached, starts on the first frame after the
-   * parser closes it — not at DOMContentLoaded, which on a long page is
-   * seconds later and left a restored reload showing blank sections. Its
-   * targets and text are all there by then, so it plays the same entrance.
-   */
   connectedCallback() {
     if (document.readyState === 'loading' && !(upgrading && isParsed(this))) {
       if (this.#waitingForParse) return;
@@ -152,9 +105,6 @@ export class MotionEffect extends BaseComponent {
       return;
     }
 
-    // A reload or back/forward that reopened the page on this spot
-    // (snippets/scroll-restore.liquid) showed it from the first frame, as it
-    // was left. Hiding it again to animate it would be a blank flash.
     const restored = this.hasAttribute('data-motion-restored');
     const changed = this.#recordSignature();
     if (
@@ -166,15 +116,11 @@ export class MotionEffect extends BaseComponent {
       return;
     }
 
-    // Replays and the theme editor run at once, exactly as before; so does a
-    // page without motion, which only marks its content revealed.
     if (this.#replaying || isDesignMode() || !motionEnabled()) {
       this.#setupReveal(effect);
       return;
     }
 
-    // Held at its resting look (critical-style: data-motion-deferred) until it
-    // comes near the viewport; then prepared exactly as before.
     this.setAttribute('data-motion-deferred', '');
     this.#cancelPrepare = whenNear(this, () => {
       this.#cancelPrepare = null;
@@ -187,9 +133,6 @@ export class MotionEffect extends BaseComponent {
     this.#teardownEffect();
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
-  /** Replay the animation from its resting state. */
   replay() {
     this.removeAttribute('data-motion-revealed');
     this.removeAttribute('data-motion-played');
@@ -198,8 +141,6 @@ export class MotionEffect extends BaseComponent {
     this.setup();
     this.#replaying = false;
   }
-
-  /* ------------------------------------------------------------ effects -- ---- */
 
   /** @param {string} effect */
   #setupReveal(effect) {
@@ -260,11 +201,7 @@ export class MotionEffect extends BaseComponent {
     this.setAttribute('data-motion-revealed', '');
   }
 
-  /**
-   * The element a marquee actually translates.
-   *
-   * @returns {HTMLElement}
-   */
+  /** @returns {HTMLElement} */
   #marqueeTrack() {
     const opted = /** @type {HTMLElement|null} */ (this.querySelector('[data-marquee-track]'));
     if (opted) return opted;
@@ -277,13 +214,7 @@ export class MotionEffect extends BaseComponent {
     return /** @type {HTMLElement} */ (this.firstElementChild ?? this);
   }
 
-  /* ------------------------------------------------------------ helpers -- ---- */
-
-  /**
-   * Remember this element's animation settings in the editor.
-   *
-   * @returns {boolean} True when they differ from what this spot ran last time.
-   */
+  /** @returns {boolean} True when they differ from what this spot ran last time. */
   #recordSignature() {
     if (!isDesignMode()) return false;
 
@@ -309,14 +240,7 @@ export class MotionEffect extends BaseComponent {
     return previous !== undefined && previous !== signature;
   }
 
-  /**
-   * The critical stylesheet holds a host at opacity 0 until this module claims
-   * it, and lets go after 12s in case a script never settles. A host it has
-   * already let go of that sits on screen has been seen; hiding it again to
-   * animate it is a flash, not an entrance.
-   *
-   * @returns {boolean}
-   */
+  /** @returns {boolean} */
   #shownByFailsafe() {
     if (performance.now() < 12000 || this.hasAttribute('data-motion-pending')) return false;
     if (getComputedStyle(this).opacity === '0') return false;
@@ -324,11 +248,7 @@ export class MotionEffect extends BaseComponent {
     return box.bottom > 0 && box.top < window.innerHeight;
   }
 
-  /**
-   * Resolve which elements the effect applies to.
-   *
-   * @returns {HTMLElement[]}
-   */
+  /** @returns {HTMLElement[]} */
   #targets() {
     if (this.dataset.target) {
       const found = Array.from(this.querySelectorAll(this.dataset.target));
@@ -372,11 +292,6 @@ export class MotionEffect extends BaseComponent {
 }
 
 /**
- * The children to cascade, one after another. A box that only holds the real
- * items — a carousel, its track, a group's content, anything marked
- * `data-motion-items` — gives way to the items inside it, so a row of cards
- * comes in card by card instead of as one block.
- *
  * @param {Element[]} nodes
  * @returns {HTMLElement[]}
  */
@@ -394,18 +309,9 @@ function itemsOf(nodes) {
   return items;
 }
 
-/**
- * True only while `customElements.define` upgrades the hosts already in the
- * document. A host the parser creates after that connects on its opening tag,
- * before any of its content exists.
- */
 let upgrading = false;
 
 /**
- * Whether the parser has closed `element`: the node it is appending to is the
- * deepest last element of the document, so an element that contains it is
- * still open.
- *
  * @param {Element} element
  * @returns {boolean}
  */
@@ -414,9 +320,6 @@ function isParsed(element) {
 }
 
 /**
- * A host inside a wrapper waits with it: the wrapper's cascade must be set up
- * first, exactly as it was when everything started together.
- *
  * @param {Element} element
  * @returns {Element}
  */
@@ -428,31 +331,20 @@ function outermostHost(element) {
   return outermost;
 }
 
-/** The node the parser is appending to. @returns {Element} */
+/** @returns {Element} */
 function deepestLast() {
   let last = document.documentElement;
   while (last.lastElementChild) last = last.lastElementChild;
   return last;
 }
 
-/**
- * Hosts the parser has not closed yet, in document order, each with the
- * function that starts it.
- *
- * @type {{ host: Element, start: () => void }[]}
- */
+/** @type {{ host: Element, start: () => void }[]} */
 const parseQueue = [];
 
 /** @type {number} */
 let parseFrame = 0;
 
-/**
- * Start every queued host the parser has closed, in document order. The queue
- * is in document order and the parser closes elements in that order, so the
- * first host still open ends the run.
- *
- * @param {boolean} [all] Start everything (the document is complete).
- */
+/** @param {boolean} [all] Start everything (the document is complete). */
 function flushParsed(all = false) {
   const last = all ? null : deepestLast();
   while (parseQueue.length > 0) {
@@ -463,10 +355,6 @@ function flushParsed(all = false) {
   }
 }
 
-/**
- * Checked once a frame while the document loads, so a section starts on the
- * frame its markup is complete; whatever is left starts at DOMContentLoaded.
- */
 function pollParsed() {
   parseFrame = 0;
   flushParsed();
@@ -503,13 +391,8 @@ try {
   upgrading = false;
 }
 
-/* ==========================================================================
-   <parallax-media>
-   ========================================================================== */
-
-/** Background parallax for a hero. */
 export class ParallaxMedia extends BaseComponent {
-  /** Transparent to refs for the same reason `MotionEffect` is. @type {boolean} */
+  /** @type {boolean} */
   static refBoundary = false;
 
   /** @type {(() => void)|null} */
@@ -521,15 +404,10 @@ export class ParallaxMedia extends BaseComponent {
   /** @type {ResizeObserver|null} */
   #resizeObserver = null;
 
-  /**
-   * Untransformed centre in document coordinates and rendered height, read once
-   * and reused so a scroll frame never has to ask the browser for layout.
-   *
-   * @type {{ centre: number, height: number }|null}
-   */
+  /** @type {{ centre: number, height: number }|null} */
   #geometry = null;
 
-  /** The offset last written, in pixels. @type {number} */
+  /** @type {number} */
   #offset = 0;
 
   setup() {
@@ -573,7 +451,7 @@ export class ParallaxMedia extends BaseComponent {
     return Math.min(Math.abs(Number(this.dataset.speed) || 0.3), 0.5);
   }
 
-  /** Follow the scroll while on screen; the ticker is idle when the page is still. @private */
+  /** @private */
   #start() {
     this.#unsubscribe ??= subscribeToTicker(this.#tick);
   }

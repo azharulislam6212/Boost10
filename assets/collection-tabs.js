@@ -1,8 +1,3 @@
-/**
- * The product bundle's category strip.
- *
- * @element collection-tabs
- */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { isDesignMode } from '@theme/utilities';
@@ -31,11 +26,7 @@ export class CollectionTabs extends BaseComponent {
   }
 }
 
-/**
- * Re-measures anything inside a category whose panel has just been revealed.
- *
- * @param {Element | null} scope
- */
+/** @param {Element | null} scope */
 function remeasure(scope) {
   if (!scope) return;
   for (const carousel of scope.querySelectorAll('carousel-slider')) {

@@ -1,27 +1,18 @@
-/**
- * `<testimonial-showcase>`: the lanes of video reviews on
- * `sections/testimonials-showcase.liquid`, and the modal one of them opens.
- *
- * @module @theme/testimonial-showcase
- */
+/** @module @theme/testimonial-showcase */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS } from '@theme/events';
 import { prefersReducedMotion } from '@theme/utilities';
 
-/** Below this width a lane is a row rather than a column. */
 const ROW_QUERY = window.matchMedia('(max-width: 749px)');
 
-/** Longest wait for the modal poster to decode before opening anyway, in milliseconds. */
 const POSTER_WAIT = 600;
 
-/** Pixels per second: slower is not movement, faster is unreadable. */
 const SPEED_MIN = 2;
 const SPEED_MAX = 400;
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
-/** One lane: a clipped viewport, a track inside it, and a loop. */
 class Lane {
   /** @type {Element[]} */
   clones = [];
@@ -29,7 +20,6 @@ class Lane {
   /** @type {Animation|null} */
   animation = null;
 
-  /** Held by a pointer, by focus, by the modal, or by being off screen. */
   holds = new Set();
 
   /** @param {HTMLElement} element The lane viewport. */
@@ -41,8 +31,6 @@ class Lane {
   }
 
   /**
-   * Clone the originals until the track covers twice its viewport.
-   *
    * @param {boolean} row
    * @returns {number} The length of one cycle.
    */
@@ -78,7 +66,6 @@ class Lane {
     return row ? next.offsetLeft - first.offsetLeft : next.offsetTop - first.offsetTop;
   }
 
-  /** Measure, clone and start. Safe to call again at any time. */
   start() {
     this.animation?.cancel();
     this.animation = null;
@@ -106,12 +93,7 @@ class Lane {
     if (this.holds.size > 0) this.animation.pause();
   }
 
-  /**
-   * Hold the lane still for a named reason. Every reason has to be released
-   * before it moves again, so a pointer leaving an off-screen lane can't start it.
-   *
-   * @param {string} reason
-   */
+  /** @param {string} reason */
   hold(reason) {
     this.holds.add(reason);
     this.animation?.pause();
@@ -135,7 +117,6 @@ class Lane {
   }
 }
 
-/** The section: its lanes, and the modal its cards open. */
 export class TestimonialShowcase extends BaseComponent {
   /** @type {Lane[]} */
   #lanes = [];
@@ -146,20 +127,14 @@ export class TestimonialShowcase extends BaseComponent {
   /** @type {IntersectionObserver|null} */
   #visibility = null;
 
-  /** Waits for the section to come near the viewport before building lanes. @type {IntersectionObserver|null} */
+  /** @type {IntersectionObserver|null} */
   #near = null;
 
-  /** Whether the lanes have been measured, cloned and started. */
   #built = false;
 
   setup() {
     this.#lanes = [...this.querySelectorAll('[data-showcase-lane]')].map((element) => new Lane(/** @type {HTMLElement} */ (element)));
 
-    // Building a lane measures it and clones its cards until it covers twice
-    // its height, and every measure after a clone forces a full page layout.
-    // Done at load for a section far down the page, that was work before
-    // anything of it could be seen. It is built once it comes within a screen
-    // and a half of the viewport, long before it scrolls into view.
     this.#near = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
@@ -191,7 +166,6 @@ export class TestimonialShowcase extends BaseComponent {
     );
     this.#lanes.forEach((lane) => this.#visibility?.observe(lane.element));
 
-    // Seeded by the observer's first callback, not by a layout read here.
     let width = -1;
     this.#resize = new ResizeObserver(() => {
       if (this.offsetWidth === width) return;
@@ -226,11 +200,7 @@ export class TestimonialShowcase extends BaseComponent {
     this.#visibility = null;
   }
 
-  /**
-   * Show one card's video.
-   *
-   * @param {Element|null} card
-   */
+  /** @param {Element|null} card */
   async openVideo(card) {
     const modal = /** @type {any} */ (this.#modal);
     const stage = modal?.querySelector('[data-showcase-stage]');
@@ -265,7 +235,6 @@ export class TestimonialShowcase extends BaseComponent {
 
 defineComponent('testimonial-showcase', TestimonialShowcase);
 
-/** Emptying the stage on close is what stops playback. */
 document.addEventListener(EVENTS.OVERLAY_CLOSE, (event) => {
   const modal = event.target;
   if (modal instanceof HTMLElement) modal.querySelector('[data-showcase-stage]')?.replaceChildren();

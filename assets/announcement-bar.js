@@ -1,10 +1,3 @@
-/**
- * Dismissal, and only dismissal. Slider and marquee behaviour belong to
- * `<carousel-slider>` and `<motion-effect>`, which are already inside.
- *
- * @element announcement-bar
- * @attr {boolean} data-dismissible
- */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 
@@ -15,10 +8,6 @@ export class AnnouncementBar extends BaseComponent {
     this.#init();
   }
 
-  /**
-   * The editor re-renders the section in place, replacing the close button
-   * while this element stays connected, so the button is bound again.
-   */
   sectionLoaded() {
     this.refreshRefs();
     this.#init(true);
@@ -56,7 +45,6 @@ export class AnnouncementBar extends BaseComponent {
     this.on(close, 'click', () => this.dismiss());
   }
 
-  /** Liquid stamps a hash of the announcement text, so new wording shows again. */
   get #key() {
     return `${STORAGE_PREFIX}${this.dataset.sectionId}:${this.dataset.dismissKey}`;
   }

@@ -1,8 +1,4 @@
-/**
- * `<predictive-search>` and `<search-drawer>`.
- *
- * @module @theme/search
- */
+/** @module @theme/search */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { DrawerComponent } from '@theme/dialog';
@@ -18,23 +14,14 @@ import {
   prefersReducedMotion
 } from '@theme/utilities';
 
-/** Suggestions start at the first character. */
 const MIN_QUERY_LENGTH = 1;
 
-/** Where recent searches live. Per browser, never sent anywhere. */
 const RECENT_KEY = 'theme:recent-searches';
 
-/** How long each rotating prompt holds before the next one. */
 const PROMPT_INTERVAL = 3200;
 
-/** Fade-out half of the prompt swap. Must match `--search-prompt-duration`. */
 const PROMPT_FADE = 260;
 
-/* ==========================================================================
-   Recent searches
-   ========================================================================== */
-
-/** Recent search terms, stored in `localStorage`. */
 export const recentSearches = {
   /**
    * @param {number} [limit]
@@ -58,8 +45,6 @@ export const recentSearches = {
   },
 
   /**
-   * Move a term to the front, de-duplicated case-insensitively.
-   *
    * @param {string} term
    * @param {number} [limit]
    * @returns {string[]}
@@ -95,13 +80,7 @@ export const recentSearches = {
   }
 };
 
-/* ==========================================================================
-   <search-list>
-   ========================================================================== */
-
-/** The suggestion listbox for predictive search. */
 export class SearchList extends BaseComponent {
-  /** Index of the highlighted option, or -1 for none. */
   #index = -1;
 
   setup() {
@@ -111,8 +90,6 @@ export class SearchList extends BaseComponent {
     this.on(this, 'pointerleave', () => this.clear());
     this.on(this, 'click', this.#onClick);
   }
-
-  /* --------------------------------------------------------- public API -- ---- */
 
   /** @returns {HTMLElement[]} Selectable options, in document order. */
   get options() {
@@ -130,8 +107,6 @@ export class SearchList extends BaseComponent {
   }
 
   /**
-   * Handle a navigation key.
-   *
    * @param {KeyboardEvent} event
    * @returns {boolean}
    */
@@ -173,11 +148,7 @@ export class SearchList extends BaseComponent {
     }
   }
 
-  /**
-   * Highlight an option by index.
-   *
-   * @param {number} index
-   */
+  /** @param {number} index */
   select(index) {
     const options = this.options;
     if (index < 0 || index >= options.length) return;
@@ -198,7 +169,6 @@ export class SearchList extends BaseComponent {
     this.#input()?.setAttribute('aria-activedescendant', option.id || '');
   }
 
-  /** Remove the highlight. */
   clear() {
     for (const option of this.options) {
       option.removeAttribute('data-selected');
@@ -209,11 +179,7 @@ export class SearchList extends BaseComponent {
     this.#input()?.removeAttribute('aria-activedescendant');
   }
 
-  /**
-   * Follow an option.
-   *
-   * @param {HTMLElement} option
-   */
+  /** @param {HTMLElement} option */
   activate(option) {
     const link = option.matches('a[href]') ? option : option.querySelector('a[href]');
 
@@ -225,13 +191,10 @@ export class SearchList extends BaseComponent {
     if (option.dataset.url) window.location.assign(option.dataset.url);
   }
 
-  /** Reset after the list is replaced. */
   reset() {
     this.#index = -1;
     this.#input()?.removeAttribute('aria-activedescendant');
   }
-
-  /* ---------------------------------------------------------- internals -- ---- */
 
   /** @returns {HTMLElement|null} */
   #input() {
@@ -262,10 +225,6 @@ export class SearchList extends BaseComponent {
 
 defineComponent('search-list', SearchList);
 
-/* ==========================================================================
-   <predictive-search>
-   ========================================================================== */
-
 export class PredictiveSearch extends BaseComponent {
   static requiredRefs = ['input', 'panel'];
 
@@ -275,7 +234,6 @@ export class PredictiveSearch extends BaseComponent {
   /** @type {Map<string, string>} Rendered HTML per query, for this page view. */
   #cache = new Map();
 
-  /** The query whose results are currently displayed. */
   #rendered = '';
 
   /** @type {number|null} Rotating prompt interval. */
@@ -338,8 +296,6 @@ export class PredictiveSearch extends BaseComponent {
     }
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {boolean} */
   get isOpen() {
     return this.hasAttribute('data-open');
@@ -351,8 +307,6 @@ export class PredictiveSearch extends BaseComponent {
   }
 
   /**
-   * Fetch and render suggestions for a query.
-   *
    * @param {string} query
    * @returns {Promise<void>}
    */
@@ -401,7 +355,6 @@ export class PredictiveSearch extends BaseComponent {
     }
   }
 
-  /** Show the suggestion panel. */
   open() {
     if (this.isOpen) return;
 
@@ -410,7 +363,6 @@ export class PredictiveSearch extends BaseComponent {
     this.refs.input.setAttribute('aria-expanded', 'true');
   }
 
-  /** Hide the suggestion panel. */
   close() {
     if (!this.isOpen) return;
 
@@ -420,14 +372,7 @@ export class PredictiveSearch extends BaseComponent {
     this.results?.reset();
   }
 
-  /**
-   * Clear the query and the panel. Focus is restored only when the reset was
-   * requested by the customer. A drawer reset after close must NOT focus an
-   * input inside the now-closed native dialog, because the browser can scroll
-   * that hidden control back into view and make the page visibly jump.
-   *
-   * @param {{focus?: boolean}} [options]
-   */
+  /** @param {{focus?: boolean}} [options] */
   reset({ focus = true } = {}) {
     this.refs.input.value = '';
     this.#rendered = '';
@@ -438,7 +383,6 @@ export class PredictiveSearch extends BaseComponent {
     if (focus) this.refs.input.focus({ preventScroll: true });
   }
 
-  /** Repaint the recent searches block. */
   refreshRecent() {
     this.#renderRecent();
   }
@@ -448,12 +392,7 @@ export class PredictiveSearch extends BaseComponent {
     return this.dataset.sectionId || 'predictive-search';
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   /**
-   * Build the resource parameters from theme settings, so a merchant who turned
-   * off article suggestions does not pay for them in the request.
-   *
    * @param {string} term
    * @returns {Object}
    */
@@ -511,7 +450,6 @@ export class PredictiveSearch extends BaseComponent {
     this.dispatch(EVENTS.SEARCH_RESULTS, { query: term, count });
   }
 
-  /** Put every image in the freshly morphed panel back into a visible state. */
   #refreshMedia() {
     const figures = this.refs.panel.querySelectorAll('responsive-image');
 
@@ -574,19 +512,12 @@ export class PredictiveSearch extends BaseComponent {
     this.refs.reset.tabIndex = visible ? 0 : -1;
   }
 
-  /* ------------------------------------------------- prompts and history -- ---- */
-
-  /**
-   * How many recent searches this field keeps, and whether it keeps any.
-   *
-   * @returns {number} 0 when the merchant has turned recent searches off.
-   */
+  /** @returns {number} 0 when the merchant has turned recent searches off. */
   get #recentLimit() {
     if (this.hasAttribute('data-recent-disabled')) return 0;
     return Number(this.dataset.recentLimit) || 6;
   }
 
-  /** The animated prompt. */
   #setupPrompts() {
     const prompt = this.refs.prompt;
     if (!(prompt instanceof HTMLElement)) return;
@@ -621,7 +552,6 @@ export class PredictiveSearch extends BaseComponent {
     }, PROMPT_INTERVAL);
   }
 
-  /** Keep the field's chrome in step with its value. */
   #syncField() {
     const filled = this.refs.input.value.trim().length > 0;
 
@@ -629,7 +559,6 @@ export class PredictiveSearch extends BaseComponent {
     this.toggleAttribute('data-filled', filled);
   }
 
-  /** Wire the recent searches block. */
   #setupRecent() {
     const { recent, recentList, recentClear } = this.refs;
     if (!(recent instanceof HTMLElement) || !(recentList instanceof HTMLElement)) return;
@@ -654,7 +583,6 @@ export class PredictiveSearch extends BaseComponent {
     });
   }
 
-  /** Repaint the recent chips from storage. */
   #renderRecent() {
     const { recent, recentList } = this.refs;
     if (!(recent instanceof HTMLElement) || !(recentList instanceof HTMLElement)) return;
@@ -689,7 +617,6 @@ export class PredictiveSearch extends BaseComponent {
     recent.toggleAttribute('hidden', terms.length === 0);
   }
 
-  /** Chips and tags run their term through the field rather than navigating. */
   #setupTerms() {
     this.on(this, 'click', (event) => {
       const trigger = event.target instanceof Element ? event.target.closest('[data-search-term]') : null;
@@ -735,17 +662,11 @@ export class PredictiveSearch extends BaseComponent {
 
 defineComponent('predictive-search', PredictiveSearch);
 
-/* ==========================================================================
-   <search-drawer>
-   ========================================================================== */
-
-/** The search drawer. */
 export class SearchDrawer extends DrawerComponent {
   get overlayType() {
     return 'search';
   }
 
-  /** The theme editor: selecting the search drawer's section opens it for editing. */
   sectionSelected() {
     this.open();
   }

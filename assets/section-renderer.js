@@ -1,21 +1,11 @@
-/**
- * The theme's only interface to the Shopify Section Rendering API.
- *
- * @module @theme/section-renderer
- */
+/** @module @theme/section-renderer */
 
 import { EVENTS, sectionRenderedDetail } from '@theme/events';
 import { RequestError, isDesignMode } from '@theme/utilities';
 import { morph } from '@theme/morph';
 
-/* ==========================================================================
-   Cache
-   ========================================================================== */
-
-/** How long a cached section stays fresh, in milliseconds. */
 const CACHE_TTL = 30_000;
 
-/** Hard cap on cached entries, so long browsing sessions cannot grow unbounded. */
 const CACHE_LIMIT = 40;
 
 /** @type {Map<string, { html: string, expires: number }>} */
@@ -24,11 +14,7 @@ const cache = new Map();
 /** @type {Map<string, Promise<any>>} */
 const inFlight = new Map();
 
-/**
- * Remove cached sections.
- *
- * @param {string} [prefix] Clear only entries whose cache key starts with this.
- */
+/** @param {string} [prefix] Clear only entries whose cache key starts with this. */
 export function clearSectionCache(prefix) {
   if (!prefix) {
     cache.clear();
@@ -79,13 +65,7 @@ function writeCache(key, html) {
   }
 }
 
-/* ==========================================================================
-   URL construction
-   ========================================================================== */
-
 /**
- * Build a Section Rendering API URL.
- *
  * @param {Object} options
  * @param {string} [options.url] Base URL. Defaults to the current path.
  * @param {string} [options.sectionId] Single section id.
@@ -110,13 +90,7 @@ export function buildSectionUrl({ url, sectionId, sections, params } = {}) {
   return `${base.pathname}${base.search}`;
 }
 
-/* ==========================================================================
-   Fetching
-   ========================================================================== */
-
 /**
- * Fetch a single section as HTML.
- *
  * @param {string} sectionId The Shopify section id, without the `shopify-section-` prefix.
  * @param {Object} [options]
  * @param {string} [options.url] Base URL. Defaults to the current page.
@@ -167,8 +141,6 @@ export async function fetchSection(sectionId, { url, params, signal, cache: useC
 }
 
 /**
- * Fetch several sections in one round trip.
- *
  * @param {string[]} sectionIds
  * @param {Object} [options] Same shape as {@link fetchSection}.
  * @returns {Promise<Record<string, string>>} A map of section id to HTML.
@@ -218,13 +190,7 @@ export async function fetchSections(sectionIds, { url, params, signal, cache: us
   }
 }
 
-/* ==========================================================================
-   Rendering
-   ========================================================================== */
-
 /**
- * Fetch a section and morph it into a live element.
- *
  * @param {string} sectionId
  * @param {Object} options
  * @param {Element} options.into The live element to update.
@@ -250,8 +216,6 @@ export async function renderSection(
 }
 
 /**
- * Apply an HTML response to a live element.
- *
  * @param {string} html Document HTML containing the replacement.
  * @param {Element} into The live element to update.
  * @param {Object} [options]
@@ -277,9 +241,6 @@ export function applyHTML(html, into, { selector, sectionId = null, morphOptions
 }
 
 /**
- * Apply a map of section id to HTML, as returned by `?sections=` or by the Cart
- * AJAX API's `sections` field.
- *
  * @param {Record<string, string>} sections
  * @param {Object} [options]
  * @param {Document|Element} [options.root=document]
@@ -322,8 +283,6 @@ export function applySections(sections, { root = document, morphOptions } = {}) 
 }
 
 /**
- * Extract a single element from a section response without applying it.
- *
  * @param {string} html
  * @param {string} selector
  * @returns {Element|null}
@@ -332,13 +291,7 @@ export function extractFromHTML(html, selector) {
   return new DOMParser().parseFromString(html, 'text/html').querySelector(selector);
 }
 
-/* ==========================================================================
-   Notification
-   ========================================================================== */
-
 /**
- * Announce that a section finished rendering.
- *
  * @param {string|null} sectionId
  * @param {Element} element
  */
@@ -353,9 +306,6 @@ function notifyRendered(sectionId, element) {
 }
 
 /**
- * Shopify section ids can contain characters that are not valid in a CSS
- * selector, and `CSS.escape` is missing on a few older mobile browsers.
- *
  * @param {string} value
  * @returns {string}
  */

@@ -1,8 +1,4 @@
-/**
- * Collection and search filtering.
- *
- * @module @theme/facets
- */
+/** @module @theme/facets */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { DrawerComponent } from '@theme/dialog';
@@ -11,17 +7,12 @@ import { fetchSection } from '@theme/section-renderer';
 import { morph } from '@theme/morph';
 import { announce, announceUrgent, clamp, debounce, formatMoney, themeString } from '@theme/utilities';
 
-/* ==========================================================================
-   <facet-filters>
-   ========================================================================== */
-
 export class FacetFilters extends BaseComponent {
   static requiredRefs = ['form'];
 
   /** @type {AbortController|null} */
   #request = null;
 
-  /** The URL currently rendered, so a duplicate request is skipped. */
   #currentUrl = window.location.href;
 
   setup() {
@@ -46,8 +37,6 @@ export class FacetFilters extends BaseComponent {
     this.#request = null;
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {string} The section id to re-render. */
   get sectionId() {
     return this.dataset.sectionId || '';
@@ -65,11 +54,7 @@ export class FacetFilters extends BaseComponent {
     return this.#selectedInputs().length;
   }
 
-  /**
-   * Build the URL the current form state represents.
-   *
-   * @returns {string}
-   */
+  /** @returns {string} */
   buildUrl() {
     const data = new FormData(this.refs.form);
     const params = new URLSearchParams();
@@ -86,8 +71,6 @@ export class FacetFilters extends BaseComponent {
   }
 
   /**
-   * Fetch and render results for the current form state.
-   *
    * @param {Object} [options]
    * @param {string} [options.url] Use this URL instead of building one.
    * @param {boolean} [options.push=true] Write a history entry.
@@ -131,7 +114,6 @@ export class FacetFilters extends BaseComponent {
 
       console.error('[theme] Filtering failed.', error);
       announceUrgent(themeString('networkError', ''));
-      // Load the filtered page in full rather than leave an empty or stale grid.
       window.location.assign(target);
       return false;
     } finally {
@@ -141,8 +123,6 @@ export class FacetFilters extends BaseComponent {
   }
 
   /**
-   * Remove a single filter value.
-   *
    * @param {string} name - One input name, or several separated by commas
    * @param {string} [value]
    * @returns {Promise<void>}
@@ -164,11 +144,7 @@ export class FacetFilters extends BaseComponent {
     await this.apply();
   }
 
-  /**
-   * Clear every filter.
-   *
-   * @returns {Promise<void>}
-   */
+  /** @returns {Promise<void>} */
   async clearAll() {
     for (const input of this.#selectedInputs()) {
       if (input.type === 'checkbox' || input.type === 'radio') {
@@ -182,8 +158,6 @@ export class FacetFilters extends BaseComponent {
 
     await this.apply();
   }
-
-  /* ---------------------------------------------------------- internals -- ---- */
 
   /** @returns {HTMLInputElement[]} */
   #selectedInputs() {
@@ -199,11 +173,7 @@ export class FacetFilters extends BaseComponent {
     });
   }
 
-  /**
-   * Re-render the filter controls themselves.
-   *
-   * @param {string} html
-   */
+  /** @param {string} html */
   #updateFilterMarkup(html) {
     const parsed = new DOMParser().parseFromString(html, 'text/html');
     const nextForm = parsed.querySelector('facet-filters [data-ref="form"]');
@@ -272,11 +242,6 @@ export class FacetFilters extends BaseComponent {
 
 defineComponent('facet-filters', FacetFilters);
 
-/* ==========================================================================
-   <facet-drawer>
-   ========================================================================== */
-
-/** The mobile filter drawer. */
 export class FacetDrawer extends DrawerComponent {
   get overlayType() {
     return 'facets';
@@ -294,11 +259,7 @@ export class FacetDrawer extends DrawerComponent {
     });
   }
 
-  /**
-   * Apply the drawer's filters and close it.
-   *
-   * @returns {Promise<void>}
-   */
+  /** @returns {Promise<void>} */
   async applyAndClose() {
     const filters = document.querySelector('facet-filters');
     await this.close();
@@ -308,15 +269,9 @@ export class FacetDrawer extends DrawerComponent {
 
 defineComponent('facet-drawer', FacetDrawer);
 
-/* ==========================================================================
-   <price-range>
-   ========================================================================== */
-
-/** A min/max price filter. */
 export class PriceRange extends BaseComponent {
   static requiredRefs = ['min', 'max'];
 
-  /** How long typing has to pause before the results refresh. */
   static COMMIT_DELAY = 800;
 
   setup() {
@@ -367,8 +322,6 @@ export class PriceRange extends BaseComponent {
     this.#paint();
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {number} Lowest selectable price, in cents. */
   get floor() {
     return Number(this.dataset.min) || 0;
@@ -386,19 +339,16 @@ export class PriceRange extends BaseComponent {
     return { min, max };
   }
 
-  /** Repaint the track after the markup has been re-rendered. */
   sync() {
     this.#paint();
   }
 
-  /** Clear both ends. */
   reset() {
     this.refs.min.value = '';
     this.refs.max.value = '';
     this.#paint();
   }
 
-  /** Report the settled range to `<facet-filters>`. */
   commit() {
     const { min, max } = this.value;
 
@@ -412,11 +362,7 @@ export class PriceRange extends BaseComponent {
     this.closest('facet-filters')?.apply?.({ focus: false });
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   /**
-   * A half-typed value ("12.", "-") is not worth a request.
-   *
    * @param {HTMLInputElement} input
    * @returns {boolean}
    */
@@ -424,11 +370,7 @@ export class PriceRange extends BaseComponent {
     return input.validity.valid && !/[.,]$/.test(input.value);
   }
 
-  /**
-   * Stop the two ends crossing.
-   *
-   * @param {HTMLInputElement} edited
-   */
+  /** @param {HTMLInputElement} edited */
   #clampAgainstEachOther(edited) {
     const min = this.refs.min;
     const max = this.refs.max;
@@ -472,11 +414,6 @@ export class PriceRange extends BaseComponent {
 
 defineComponent('price-range', PriceRange);
 
-/* ==========================================================================
-   <sort-by>
-   ========================================================================== */
-
-/** The sort order control. */
 export class SortBy extends BaseComponent {
   static requiredRefs = ['select'];
 
@@ -489,11 +426,7 @@ export class SortBy extends BaseComponent {
     return this.refs.select.value;
   }
 
-  /**
-   * Apply the selected sort order.
-   *
-   * @returns {Promise<void>}
-   */
+  /** @returns {Promise<void>} */
   async apply() {
     const filters = this.closest('facet-filters') || document.querySelector('facet-filters');
 
@@ -514,11 +447,6 @@ export class SortBy extends BaseComponent {
 
 defineComponent('sort-by', SortBy);
 
-/* ==========================================================================
-   <layout-toggle>
-   ========================================================================== */
-
-/** Switch a product grid between grid and list. */
 export class LayoutToggle extends BaseComponent {
   setup() {
     this.on(this, 'click', (event) => {

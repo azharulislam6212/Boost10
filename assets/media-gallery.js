@@ -1,17 +1,9 @@
-/**
- * `<media-gallery>` and `<media-thumbnails>` — the product media viewer.
- *
- * @module @theme/media-gallery
- */
+/** @module @theme/media-gallery */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS, mediaSelectDetail } from '@theme/events';
 import { rafThrottle, debounce, themeString, prefersReducedMotion, isRTL } from '@theme/utilities';
 import { renderControls, findExternalControls, toggleControls } from '@theme/carousel-controls';
-
-/* ==========================================================================
-   <media-gallery>
-   ========================================================================== */
 
 export class MediaGallery extends BaseComponent {
   static requiredRefs = ['stage'];
@@ -22,11 +14,7 @@ export class MediaGallery extends BaseComponent {
   /** @type {ResizeObserver|null} */
   #observer = null;
 
-  /**
-   * The arrows and readout rendered by `snippets/carousel-controls.liquid`.
-   *
-   * @type {import('@theme/carousel-controls').ControlRefs}
-   */
+  /** @type {import('@theme/carousel-controls').ControlRefs} */
   #external = { previous: null, next: null, current: null, total: null, bar: null };
 
   setup() {
@@ -72,8 +60,6 @@ export class MediaGallery extends BaseComponent {
     this.#observer = null;
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {HTMLElement[]} */
   get media() {
     return Array.from(this.refs.stage.querySelectorAll('[data-media]'));
@@ -90,8 +76,6 @@ export class MediaGallery extends BaseComponent {
   }
 
   /**
-   * Show a specific media item.
-   *
    * @param {string|number} mediaId
    * @param {Object} [options]
    * @param {boolean} [options.animate=true]
@@ -119,14 +103,10 @@ export class MediaGallery extends BaseComponent {
     return true;
   }
 
-  /** Pause every video and model in the gallery. */
   pauseAll() {
     this.#pauseAllExcept(null);
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
-  /** Derive the active item from the scroll position. */
   #syncFromScroll() {
     const stage = this.refs.stage;
     const items = this.media;
@@ -166,11 +146,7 @@ export class MediaGallery extends BaseComponent {
     );
   }
 
-  /**
-   * Moves by one item, clamped at both ends.
-   *
-   * @param {number} delta
-   */
+  /** @param {number} delta */
   step(delta) {
     const items = this.media;
     const index = this.#indexOf(this.#activeId);
@@ -180,11 +156,7 @@ export class MediaGallery extends BaseComponent {
     this.goToMedia(items[next]?.dataset.mediaId);
   }
 
-  /**
-   * Nested controls win over detached ones, same rule as the carousel.
-   *
-   * @returns {import('@theme/carousel-controls').ControlRefs}
-   */
+  /** @returns {import('@theme/carousel-controls').ControlRefs} */
   get #controls() {
     return {
       previous: this.refs.previous || this.#external.previous,
@@ -275,27 +247,15 @@ export class MediaGallery extends BaseComponent {
 
 defineComponent('media-gallery', MediaGallery);
 
-/* ==========================================================================
-   <media-thumbnails>
-   ========================================================================== */
-
-/** The thumbnail strip. */
 export class MediaThumbnails extends BaseComponent {
   /** @returns {HTMLElement[]} */
   get thumbnails() {
     return Array.from(this.querySelectorAll('[data-thumbnail]'));
   }
 
-  /** False until the first `setActive`, which places the strip without animating. */
   #placed = false;
 
-  /**
-   * Mark a thumbnail as current and bring it to the middle of the strip, the
-   * way Swiper's thumbs follow the main slider. Only the strip scrolls:
-   * `scrollIntoView` also moved the page, under the smooth scroller's feet.
-   *
-   * @param {string|null} mediaId
-   */
+  /** @param {string|null} mediaId */
   setActive(mediaId) {
     const id = mediaId === null ? null : String(mediaId);
     /** @type {HTMLElement|null} */
@@ -313,8 +273,6 @@ export class MediaThumbnails extends BaseComponent {
     const behavior = this.#placed && !prefersReducedMotion() ? 'smooth' : 'auto';
     this.#placed = true;
 
-    // The strip runs down the side of the gallery or along its foot: centre
-    // the thumbnail on whichever axis actually scrolls.
     const box = this.getBoundingClientRect();
     const thumb = active.getBoundingClientRect();
 

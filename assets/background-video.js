@@ -1,17 +1,11 @@
-/**
- * `<background-video>` — a decorative video behind content.
- *
- * @module @theme/background-video
- */
+/** @module @theme/background-video */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { prefersReducedMotion } from '@theme/utilities';
 import { EVENTS } from '@theme/events';
 
-/** Load a little before the element arrives, so it is ready when it does. */
 const LOAD_MARGIN = '200px';
 
-/** Pause only once it is properly gone, not on a one-pixel scroll wobble. */
 const PLAY_THRESHOLD = 0.1;
 
 export class BackgroundVideo extends BaseComponent {
@@ -23,14 +17,8 @@ export class BackgroundVideo extends BaseComponent {
   /** @type {HTMLVideoElement|HTMLIFrameElement|null} */
   #media = null;
 
-  /**
-   * The iframe's original `src`, kept so it can be restored.
-   *
-   * @type {string|null}
-   */
+  /** @type {string|null} */
   #embedSrc = null;
-
-  /* ------------------------------------------------------------ lifecycle ---- */
 
   setup() {
     if (prefersReducedMotion()) {
@@ -48,9 +36,6 @@ export class BackgroundVideo extends BaseComponent {
     this.#unload();
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
-  /** Insert the template's contents and begin playback. */
   load() {
     if (this.#media) {
       this.play();
@@ -83,7 +68,6 @@ export class BackgroundVideo extends BaseComponent {
     this.dispatch(EVENTS.MEDIA_LOADED, { media });
   }
 
-  /** Resume, or start, playback. */
   play() {
     const media = this.#media;
     if (!media) return;
@@ -98,7 +82,6 @@ export class BackgroundVideo extends BaseComponent {
     });
   }
 
-  /** Stop playback without discarding what has already been downloaded. */
   pause() {
     const media = this.#media;
     if (!media) return;
@@ -111,9 +94,6 @@ export class BackgroundVideo extends BaseComponent {
     media.pause();
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
-  /** One observer, two jobs. */
   #watch() {
     if (!('IntersectionObserver' in window)) {
       this.load();

@@ -1,19 +1,9 @@
-/**
- * `<testimonial-product>`: the product disc on a review card, and the panel it
- * shows.
- *
- * @module @theme/testimonial-product
- */
+/** @module @theme/testimonial-product */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 
-/**
- * Must match the media query in `base.css`: CSS reveals the panel on hover,
- * this element reveals it on touch.
- */
 const TOUCH_QUERY = '(hover: none), (max-width: 749px)';
 
-/** The disc and its product panel. */
 export class TestimonialProduct extends BaseComponent {
   static requiredRefs = ['toggle', 'panel'];
 
@@ -66,7 +56,6 @@ export class TestimonialProduct extends BaseComponent {
     this.#sync();
   }
 
-  /** Mirrors the state onto the button. */
   #sync() {
     this.refs.toggle.setAttribute('aria-expanded', String(this.open));
   }

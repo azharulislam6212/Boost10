@@ -1,29 +1,18 @@
-/**
- * `<shoppable-video>`: the centre-focused video carousel of
- * `sections/shoppable-video.liquid`.
- *
- * @module @theme/shoppable-video
- */
+/** @module @theme/shoppable-video */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { prefersReducedMotion, isRTL } from '@theme/utilities';
 
-/** Furthest distance from the active slide that is still drawn. */
 const VISIBLE = 3;
 
-/** Slides needed for the wrap to happen out of sight: both visible sides, plus one hidden each side. */
 const LOOP_MINIMUM = (VISIBLE + 1) * 2 + 1;
 
-/** Pixels of travel before a press becomes a drag. Swiper's `threshold`. */
 const DRAG_THRESHOLD = 6;
 
-/** Share of one step a slow drag has to cover to move on. Swiper's `longSwipesRatio`. */
 const LONG_SWIPE_RATIO = 0.5;
 
-/** A release this soon after the press is a flick: it moves on whatever the distance. Swiper's `longSwipesMs`. */
 const SHORT_SWIPE_MS = 300;
 
-/** How far past the first or last slide a drag may pull, as a share of the excess. */
 const RESISTANCE = 0.3;
 
 /**
@@ -34,10 +23,9 @@ const RESISTANCE = 0.3;
 export class ShoppableVideo extends BaseComponent {
   static requiredRefs = ['stage'];
 
-  /** Every slide on the stage, copies included. @type {HTMLElement[]} */
+  /** @type {HTMLElement[]} */
   #slides = [];
 
-  /** How many slides the merchant made. */
   #count = 0;
 
   #index = 0;
@@ -46,7 +34,6 @@ export class ShoppableVideo extends BaseComponent {
 
   #inView = false;
 
-  /** Set by a drag, so the click that ends it does not also pick a slide. */
   #suppressClick = false;
 
   /** @type {{ id: number, x: number, y: number, decided: boolean, progress: number, time: number, table: SlideTable|null }|null} */
@@ -58,10 +45,8 @@ export class ShoppableVideo extends BaseComponent {
   /** @type {number|null} */
   #timer = null;
 
-  /** Autoplay stops for good at the first touch, drag or press. */
   #autoplayStopped = false;
 
-  /** Hover or focus inside pauses autoplay without stopping it. */
   #held = false;
 
   setup() {
@@ -111,18 +96,12 @@ export class ShoppableVideo extends BaseComponent {
     super.disconnectedCallback();
   }
 
-  /* ---------------------------------------------------------- public API -- ---- */
-
   /** @returns {number} The active slide, counted among the merchant's own. */
   get realIndex() {
     return this.#index % this.#count;
   }
 
-  /**
-   * Make a slide the active one.
-   *
-   * @param {number} index Position among every slide on the stage.
-   */
+  /** @param {number} index Position among every slide on the stage. */
   go(index) {
     const total = this.#slides.length;
     const next = this.#loop ? ((index % total) + total) % total : Math.max(0, Math.min(total - 1, index));
@@ -134,11 +113,7 @@ export class ShoppableVideo extends BaseComponent {
     this.#scheduleAutoplay();
   }
 
-  /**
-   * Go to one of the merchant's slides by the shortest way round.
-   *
-   * @param {number} real
-   */
+  /** @param {number} real */
   goToReal(real) {
     if (!this.#loop) {
       this.go(real);
@@ -166,12 +141,7 @@ export class ShoppableVideo extends BaseComponent {
     this.go(this.#index - 1);
   }
 
-  /* ------------------------------------------------------------ layout -- ---- */
-
   /**
-   * Copy the slides until the stage holds enough for a seamless loop. The
-   * copies are the slides themselves, already rendered by Liquid.
-   *
    * @param {HTMLElement[]} originals
    * @returns {HTMLElement[]}
    */
@@ -198,9 +168,6 @@ export class ShoppableVideo extends BaseComponent {
   }
 
   /**
-   * Shortest signed distance from `active` to `index`: round the loop when
-   * looping, straight along the row when not.
-   *
    * @param {number} index
    * @param {number} active
    * @returns {number}
@@ -259,13 +226,11 @@ export class ShoppableVideo extends BaseComponent {
     return slide.style.getPropertyValue('--sv-ratio').trim() || '0.6';
   }
 
-  /** The stage is as tall as the tallest shape any slide can take in the centre. */
   #measureRatios() {
     const ratios = this.#slides.map((slide) => Number.parseFloat(this.#ratioOf(slide))).filter((n) => n > 0);
     if (ratios.length) this.style.setProperty('--sv-stage-ratio', String(Math.min(...ratios)));
   }
 
-  /** Number each slide from the localised pattern; a copy repeats its original's label. */
   #label() {
     const pattern = this.dataset.slideLabel || '';
     if (!pattern) return;
@@ -277,12 +242,7 @@ export class ShoppableVideo extends BaseComponent {
     });
   }
 
-  /**
-   * The slide sizes and centres, read from the same custom properties the
-   * stylesheet uses, so a drag can draw the states between two of them.
-   *
-   * @returns {SlideTable}
-   */
+  /** @returns {SlideTable} */
   #measure() {
     const style = getComputedStyle(this);
     const root = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -309,8 +269,6 @@ export class ShoppableVideo extends BaseComponent {
   }
 
   /**
-   * Draw a slide at a fractional distance from the centre.
-   *
    * @param {HTMLElement} slide
    * @param {number} position Signed distance, in slides.
    * @param {SlideTable} table
@@ -347,8 +305,6 @@ export class ShoppableVideo extends BaseComponent {
     slide.style.removeProperty('visibility');
     slide.style.removeProperty('z-index');
   }
-
-  /* ------------------------------------------------------------- input -- ---- */
 
   /** @param {HTMLElement} stage */
   #bindInput(stage) {
@@ -430,7 +386,6 @@ export class ShoppableVideo extends BaseComponent {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (/** @type {Element} */ (event.target).closest('[data-video-toggle]')) return;
 
-    // No text selection or image drag from a mouse press. Swiper's `touchStartPreventDefault`.
     const keep = (/** @type {Element} */ (event.target)).closest('input, select, option, textarea, button, video, label, [contenteditable]');
     if (event.pointerType === 'mouse' && !keep) event.preventDefault();
 
@@ -467,7 +422,6 @@ export class ShoppableVideo extends BaseComponent {
       this.refs.stage.setPointerCapture?.(event.pointerId);
       this.setAttribute('data-dragging', '');
 
-      // Count the drag from here, so passing the threshold does not jump.
       pointer.x = event.clientX;
       dx = 0;
     }
@@ -507,7 +461,6 @@ export class ShoppableVideo extends BaseComponent {
       this.#suppressClick = false;
     }, 0);
 
-    // Swiper's release: the step just passed, then how far towards the next.
     const progress = pointer.progress;
     const stop = Math.floor(progress);
     const ratio = progress - stop;
@@ -519,8 +472,6 @@ export class ShoppableVideo extends BaseComponent {
     this.removeAttribute('data-dragging');
     this.go(this.#index + steps);
   }
-
-  /* ---------------------------------------------------------- controls -- ---- */
 
   #bindControls() {
     const previous = this.refs.previous;
@@ -570,8 +521,6 @@ export class ShoppableVideo extends BaseComponent {
     }
   }
 
-  /* ---------------------------------------------------------- autoplay -- ---- */
-
   /** @returns {number} Milliseconds between slides, or 0 for no autoplay. */
   get #delay() {
     const delay = Number(this.dataset.autoplayDelay);
@@ -608,9 +557,6 @@ export class ShoppableVideo extends BaseComponent {
     this.#timer = null;
   }
 
-  /* ---------------------------------------------------------- playback -- ---- */
-
-  /** Keep every toggle in step with its own video, however it was started. */
   #bindVideos() {
     for (const slide of this.#slides) {
       const video = slide.querySelector('video');
@@ -656,9 +602,6 @@ export class ShoppableVideo extends BaseComponent {
   }
 
   /**
-   * Start or resume a slide's video. A press plays it with sound; autoplay
-   * stays muted, because browsers block sound nobody asked for.
-   *
    * @param {HTMLElement} slide
    * @param {{ sound?: boolean }} [options]
    */
@@ -702,11 +645,7 @@ export class ShoppableVideo extends BaseComponent {
     this.#setPlaying(slide, true);
   }
 
-  /**
-   * Pause where it is: the frame stays on screen and resumes from there.
-   *
-   * @param {HTMLElement} slide
-   */
+  /** @param {HTMLElement} slide */
   #pause(slide) {
     const video = slide.querySelector('video');
     if (video) {
@@ -744,8 +683,6 @@ export class ShoppableVideo extends BaseComponent {
   }
 
   /**
-   * Send play, pause or unmute to a YouTube or Vimeo player.
-   *
    * @param {HTMLIFrameElement} frame
    * @param {'play'|'pause'|'unmute'} action
    */
@@ -775,12 +712,7 @@ export class ShoppableVideo extends BaseComponent {
     }
   }
 
-  /**
-   * Put a slide back as it was before anything played: video at the start,
-   * cover image showing.
-   *
-   * @param {HTMLElement} slide
-   */
+  /** @param {HTMLElement} slide */
   #reset(slide) {
     const video = slide.querySelector('video');
     if (video) {
@@ -795,7 +727,6 @@ export class ShoppableVideo extends BaseComponent {
     this.#setPlaying(slide, false);
   }
 
-  /** Reset what left the centre, pause the centre while off screen, start it when it may play itself. */
   #syncPlayback() {
     this.#slides.forEach((slide, index) => {
       if (!slide.querySelector('[data-video-toggle]')) return;

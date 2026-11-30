@@ -1,16 +1,10 @@
-/**
- * `<gift-card-recipient-form>` — sends a gift card straight to its recipient.
- *
- * @module @theme/gift-card-recipient-form
- */
+/** @module @theme/gift-card-recipient-form */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { themeString, announce, announceUrgent } from '@theme/utilities';
 
-/** How far ahead a gift card may be scheduled, in days. */
 const MAX_SCHEDULE_DAYS = 365;
 
-/** A full address: something, an @, a domain and a dot-separated suffix. */
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export class GiftCardRecipientForm extends BaseComponent {
@@ -30,8 +24,6 @@ export class GiftCardRecipientForm extends BaseComponent {
     this.setEnabled(this.refs.toggle.checked, { silent: true });
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {boolean} */
   get enabled() {
     return this.refs.toggle.checked;
@@ -48,8 +40,6 @@ export class GiftCardRecipientForm extends BaseComponent {
   }
 
   /**
-   * Show or hide the recipient fields.
-   *
    * @param {boolean} enabled
    * @param {{ silent?: boolean }} [options]
    */
@@ -71,11 +61,7 @@ export class GiftCardRecipientForm extends BaseComponent {
     if (!silent) announce(themeString(enabled ? 'giftCardSending' : 'giftCardSelf', ''));
   }
 
-  /**
-   * Check the recipient details.
-   *
-   * @returns {boolean}
-   */
+  /** @returns {boolean} */
   validate() {
     if (!this.enabled) return true;
 
@@ -113,7 +99,6 @@ export class GiftCardRecipientForm extends BaseComponent {
     return true;
   }
 
-  /** Clear every field and switch back to buying for yourself. */
   reset() {
     for (const field of this.refs.fields.querySelectorAll('input, textarea')) {
       if (field.type === 'checkbox') continue;
@@ -125,9 +110,6 @@ export class GiftCardRecipientForm extends BaseComponent {
     this.#renderCounter();
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
-  /** Bound the date picker to a sensible window. */
   #constrainDate() {
     const input = this.refs.sendOn;
     if (!(input instanceof HTMLInputElement)) return;

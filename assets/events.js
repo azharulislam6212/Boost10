@@ -1,17 +1,7 @@
-/**
- * The single source of truth for every custom event name the theme dispatches,
- * plus small constructors that build the `detail` payload for each one.
- *
- * @module @theme/events
- */
+/** @module @theme/events */
 
-/**
- * Canonical event names, grouped by domain.
- *
- * @type {Record<string, string>}
- */
+/** @type {Record<string, string>} */
 export const EVENTS = {
-  /* ------------------------------------------------------------------ cart ---- */
   CART_UPDATED: 'cart:updated',
   CART_ERROR: 'cart:error',
   CART_ITEM_ADDED: 'cart:item-added',
@@ -21,52 +11,39 @@ export const EVENTS = {
   CART_NOTE_UPDATED: 'cart:note-updated',
   CART_LOADING: 'cart:loading',
 
-  /* --------------------------------------------------------------- product ---- */
   VARIANT_CHANGE: 'variant:change',
   VARIANT_UNAVAILABLE: 'variant:unavailable',
 
-  /** What `<variant-picker>` already had selected when it connected. */
   VARIANT_READY: 'variant:ready',
   SELLING_PLAN_CHANGE: 'selling-plan:change',
   QUANTITY_CHANGE: 'quantity:change',
   PRODUCT_FORM_SUBMIT: 'product-form:submit',
   PRODUCT_FORM_ERROR: 'product-form:error',
 
-  /* ----------------------------------------------------------------- media ---- */
   CAROUSEL_CHANGE: 'carousel:change',
   MEDIA_SELECT: 'media:select',
   MEDIA_LOADED: 'media:loaded',
   ZOOM_OPEN: 'zoom:open',
   ZOOM_CLOSE: 'zoom:close',
 
-  /* ------------------------------------------------- collection and search ---- */
   FILTER_UPDATE: 'filter:update',
   FILTER_LOADED: 'filter:loaded',
   SEARCH_RESULTS: 'search:results',
 
-  /* -------------------------------------------------------------- overlays ---- */
   OVERLAY_OPEN: 'overlay:open',
   OVERLAY_CLOSE: 'overlay:close',
 
-  /* --------------------------------------------------------------- staging ---- */
   SECTION_RENDERED: 'section:rendered',
 
-  /** Fired by `snippets/scroll-restore.liquid` once a reload is back at its saved position. */
   SCROLL_RESTORED: 'theme:scroll-restored',
 
-  /* -------------------------------------------------------- client memory ---- */
   BUNDLE_ITEM_TOGGLE: 'bundle:item-toggle',
   BUNDLE_CHANGE: 'bundle:change',
   COMPARE_CHANGE: 'compare:change',
   RECENTLY_VIEWED_CHANGE: 'recently-viewed:change'
 };
 
-/**
- * Shopify Theme Editor events. Handled only through `BaseComponent` lifecycle
- * hooks — no module should attach to these directly.
- *
- * @type {Record<string, string>}
- */
+/** @type {Record<string, string>} */
 export const EDITOR_EVENTS = {
   SECTION_LOAD: 'shopify:section:load',
   SECTION_UNLOAD: 'shopify:section:unload',
@@ -76,9 +53,6 @@ export const EDITOR_EVENTS = {
   BLOCK_SELECT: 'shopify:block:select',
   BLOCK_DESELECT: 'shopify:block:deselect'
 };
-
-/* -------------------------------------------------------------------------- */
-/* -------------------------------------------------------------------------- */
 
 /**
  * @typedef {Object} CartUpdatedDetail
@@ -191,8 +165,6 @@ export function sectionRenderedDetail(sectionId, { source = null } = {}) {
 }
 
 /**
- * Shared shape for the three localStorage-backed engines.
- *
  * @param {string[]} handles Current contents, after the change.
  * @param {Object} [change]
  * @param {string|null} [change.added]

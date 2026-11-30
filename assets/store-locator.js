@@ -1,13 +1,8 @@
-/**
- * `<store-locator>` — search, filter and pan a list of stores.
- *
- * @module @theme/store-locator
- */
+/** @module @theme/store-locator */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { debounce, themeString, announce, announceUrgent } from '@theme/utilities';
 
-/** Earth's mean radius in kilometres. */
 const EARTH_RADIUS_KM = 6371;
 
 export class StoreLocator extends BaseComponent {
@@ -42,8 +37,6 @@ export class StoreLocator extends BaseComponent {
     this.filter();
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {HTMLElement[]} */
   get stores() {
     return Array.from(this.refs.list.querySelectorAll('[data-store]'));
@@ -59,7 +52,6 @@ export class StoreLocator extends BaseComponent {
     return Number(this.refs.radius?.value) || 0;
   }
 
-  /** Apply the current search term and radius. */
   filter() {
     const term = (this.refs.search?.value || '').trim().toLowerCase();
     let matches = 0;
@@ -88,11 +80,7 @@ export class StoreLocator extends BaseComponent {
     if (this.refs.empty instanceof HTMLElement) this.refs.empty.toggleAttribute('hidden', matches > 0);
   }
 
-  /**
-   * Focus a store: mark it current, show it on the embed, bring it into view.
-   *
-   * @param {HTMLElement} store
-   */
+  /** @param {HTMLElement} store */
   select(store) {
     for (const other of this.stores) {
       const current = other === store;
@@ -106,11 +94,7 @@ export class StoreLocator extends BaseComponent {
     announce(themeString('storeSelected', '', { name: store.dataset.name || '' }));
   }
 
-  /**
-   * Ask the browser where the customer is, then sort by distance.
-   *
-   * @returns {Promise<boolean>}
-   */
+  /** @returns {Promise<boolean>} */
   locate() {
     if (!('geolocation' in navigator)) {
       announceUrgent(themeString('storesLocationUnavailable', ''));
@@ -146,11 +130,7 @@ export class StoreLocator extends BaseComponent {
     });
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   /**
-   * Great-circle distance in kilometres.
-   *
    * @param {HTMLElement} store
    * @returns {number}
    */
@@ -215,11 +195,7 @@ export class StoreLocator extends BaseComponent {
     for (const store of sorted) this.refs.list.appendChild(store);
   }
 
-  /**
-   * Point the embed at a store.
-   *
-   * @param {HTMLElement} store
-   */
+  /** @param {HTMLElement} store */
   #showOnMap(store) {
     const frame = this.refs.map;
     const template = this.dataset.embed;

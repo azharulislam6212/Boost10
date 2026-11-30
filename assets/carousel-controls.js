@@ -1,9 +1,4 @@
-/**
- * The three functions that fill in the controls bar rendered by
- * `snippets/carousel-controls.liquid`:
- *
- * @module @theme/carousel-controls
- */
+/** @module @theme/carousel-controls */
 
 /**
  * @typedef {Object} ControlRefs
@@ -15,8 +10,6 @@
  */
 
 /**
- * Zero-pads to at least two digits.
- *
  * @param {number} value
  * @returns {string}
  */
@@ -25,8 +18,6 @@ export function pad(value) {
 }
 
 /**
- * Writes a position into a controls bar.
- *
  * @param {ControlRefs} refs
  * @param {number} index One-based position of the current slide.
  * @param {number} count Total slides.
@@ -45,8 +36,6 @@ export function renderControls(refs, index, count, progress) {
 }
 
 /**
- * Finds controls rendered outside the component they drive.
- *
  * @param {string} id The driving element's id.
  * @returns {ControlRefs}
  */
@@ -59,8 +48,6 @@ export function findExternalControls(id) {
 }
 
 /**
- * Shows or hides the wrapper a set of controls belongs to.
- *
  * @param {ControlRefs} refs
  * @param {boolean} active
  */

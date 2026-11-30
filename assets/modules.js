@@ -1,19 +1,9 @@
-/**
- * The small interactive primitives that appear throughout the theme:
- *
- * @module @theme/modules
- */
+/** @module @theme/modules */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { prefersReducedMotion, isRTL, debounce, themeString, announce } from '@theme/utilities';
 
-/* ==========================================================================
-   <accordion-element>
-   ========================================================================== */
-
 /**
- * The accordion group a disclosure belongs to.
- *
  * @param {Element} element
  * @returns {AccordionElement|null}
  */
@@ -28,16 +18,8 @@ function nearestAccordion(element) {
   return null;
 }
 
-/**
- * A group of `<details>` disclosures with animated height and optional
- * single-open behaviour.
- */
 export class AccordionElement extends BaseComponent {
-  /**
-   * What is running on an item, and which way it is going.
-   *
-   * @type {WeakMap<HTMLDetailsElement, {animation: Animation, fade: Animation|null, direction: 'open'|'close'}>}
-   */
+  /** @type {WeakMap<HTMLDetailsElement, {animation: Animation, fade: Animation|null, direction: 'open'|'close'}>} */
   #animations = new WeakMap();
 
   /** @type {MediaQueryList|null} */
@@ -54,11 +36,7 @@ export class AccordionElement extends BaseComponent {
     this.#watchBreakpoint();
   }
 
-  /**
-   * The theme editor: selecting a row opens it, so its content can be edited.
-   *
-   * @param {CustomEvent} event
-   */
+  /** @param {CustomEvent} event */
   blockSelected(event) {
     const target = /** @type {Node} */ (event.target);
     const item = this.#items().find((details) => details === target || details.contains(target));
@@ -68,8 +46,6 @@ export class AccordionElement extends BaseComponent {
   teardown() {
     this.#query = null;
   }
-
-  /* --------------------------------------------------------- public API -- ---- */
 
   /** @param {HTMLDetailsElement} item */
   open(item) {
@@ -92,7 +68,6 @@ export class AccordionElement extends BaseComponent {
     this.#animateClose(item);
   }
 
-  /** Open every item. Used by print stylesheets and by in-page search. */
   openAll() {
     for (const item of this.#items()) item.open = true;
   }
@@ -103,14 +78,10 @@ export class AccordionElement extends BaseComponent {
     return Number.isFinite(value) && value > 0 ? value : null;
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
-  /** Whether opening one row closes the others. */
   get #single() {
     return this.dataset.single !== undefined && this.dataset.single !== 'false';
   }
 
-  /** Open everything above the breakpoint, restore the authored state below it. */
   #watchBreakpoint() {
     const width = this.collapseBelow;
     if (width === null) return;
@@ -140,11 +111,7 @@ export class AccordionElement extends BaseComponent {
     apply();
   }
 
-  /**
-   * Every disclosure this group owns, at any depth.
-   *
-   * @returns {HTMLDetailsElement[]}
-   */
+  /** @returns {HTMLDetailsElement[]} */
   #items() {
     return [...this.querySelectorAll('details:not([data-no-collapse])')].filter((item) => nearestAccordion(item) === this);
   }
@@ -203,8 +170,6 @@ export class AccordionElement extends BaseComponent {
   }
 
   /**
-   * Cancel whatever is running on a row.
-   *
    * @param {HTMLDetailsElement} item
    * @returns {number|null} The height it had reached, or null when idle.
    */
@@ -219,8 +184,6 @@ export class AccordionElement extends BaseComponent {
   }
 
   /**
-   * The closed height of a row, measured exactly rather than guessed at.
-   *
    * @param {HTMLDetailsElement} item
    * @returns {number}
    */
@@ -239,8 +202,6 @@ export class AccordionElement extends BaseComponent {
   }
 
   /**
-   * Run one height animation and own the cleanup after it.
-   *
    * @param {HTMLDetailsElement} item
    * @param {'open'|'close'} direction
    * @param {number} start
@@ -281,9 +242,6 @@ export class AccordionElement extends BaseComponent {
   }
 
   /**
-   * Clip the item to its animating height, and put back whatever `overflow` it
-   * had before.
-   *
    * @param {HTMLDetailsElement} item
    * @param {boolean} on
    */
@@ -304,13 +262,6 @@ export class AccordionElement extends BaseComponent {
 
 defineComponent('accordion-element', AccordionElement);
 
-/* ==========================================================================
-   <footer-columns>
-   --------------------------------------------------------------------------
-   The footer panel's grid, measured from its own children.
-   ========================================================================== */
-
-/** How many columns share a row before the next one wraps. */
 const FOOTER_MAX_COLUMNS = 6;
 
 export class FooterColumns extends AccordionElement {
@@ -328,10 +279,6 @@ export class FooterColumns extends AccordionElement {
 
   setup() {
     super.setup();
-
-    // First measured in the ResizeObserver's callback below (after layout,
-    // before paint), not here: reading the grid during setup forced a full
-    // layout of the page while it was still being built.
 
     this.#watcher = new MutationObserver(() => this.#schedule(true));
     this.#watcher.observe(this, {
@@ -352,7 +299,6 @@ export class FooterColumns extends AccordionElement {
     }
   }
 
-  /** Coalesce measurements to one per frame. */
   #schedule(reset = false) {
     if (reset) this.#passes = 0;
     if (this.#pending) return;
@@ -432,11 +378,7 @@ export class FooterColumns extends AccordionElement {
     }
   }
 
-  /**
-   * How many grid rows the card covers.
-   *
-   * @returns {number}
-   */
+  /** @returns {number} */
   #rowCount() {
     const inside = [...this.children].filter(
       (el) => !el.classList.contains('footer-utilities') && !el.classList.contains('footer-legal')
@@ -447,11 +389,6 @@ export class FooterColumns extends AccordionElement {
 
 defineComponent('footer-columns', FooterColumns);
 
-/* ==========================================================================
-   <tabs-element>
-   ========================================================================== */
-
-/** A tab list implementing the ARIA authoring practices roving tabindex pattern. */
 export class TabsElement extends BaseComponent {
   setup() {
     const tabs = this.#tabs();
@@ -468,8 +405,6 @@ export class TabsElement extends BaseComponent {
       this.on(tab, 'keydown', (event) => this.#onKeydown(event, index));
     }
   }
-
-  /* --------------------------------------------------------- public API -- ---- */
 
   /**
    * @param {number} index
@@ -496,20 +431,13 @@ export class TabsElement extends BaseComponent {
     return Number(this.dataset.selected) || 0;
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   /** @returns {HTMLElement[]} */
   #tabs() {
     const list = this.querySelector('[role="tablist"]') ?? this;
     return /** @type {HTMLElement[]} */ ([...list.querySelectorAll('[role="tab"]')]);
   }
 
-  /**
-   * The panels, in document order, which is the order their tabs are in — the
-   * two are paired by index in `select()`.
-   *
-   * @returns {HTMLElement[]}
-   */
+  /** @returns {HTMLElement[]} */
   #panels() {
     return /** @type {HTMLElement[]} */ ([...this.querySelectorAll('[role="tabpanel"]')]);
   }
@@ -551,11 +479,6 @@ export class TabsElement extends BaseComponent {
 
 defineComponent('tabs-element', TabsElement);
 
-/* ==========================================================================
-   <show-more>
-   ========================================================================== */
-
-/** Collapses long content behind an expand control. */
 export class ShowMore extends BaseComponent {
   static requiredRefs = ['content', 'button'];
 
@@ -565,9 +488,6 @@ export class ShowMore extends BaseComponent {
   setup() {
     this.on(this.refs.button, 'click', () => this.toggle());
 
-    // Measured in the observer's callbacks (after layout, before paint), not
-    // during setup, where the read forced a full layout of the unfinished page.
-    // The first callback arrives before this frame is painted.
     this.#observer = new ResizeObserver(() => this.#measure());
     this.#observer.observe(this.refs.content);
   }
@@ -576,8 +496,6 @@ export class ShowMore extends BaseComponent {
     this.#observer?.disconnect();
     this.#observer = null;
   }
-
-  /* --------------------------------------------------------- public API -- ---- */
 
   /** @returns {boolean} */
   get expanded() {
@@ -595,8 +513,6 @@ export class ShowMore extends BaseComponent {
   collapse() {
     this.#setExpanded(false);
   }
-
-  /* ---------------------------------------------------------- internals -- ---- */
 
   /** @param {boolean} expanded */
   #setExpanded(expanded) {
@@ -647,11 +563,6 @@ export class ShowMore extends BaseComponent {
 
 defineComponent('show-more', ShowMore);
 
-/* ==========================================================================
-   <fit-text>
-   ========================================================================== */
-
-/** Sizes one line of text so it spans its container edge to edge. */
 export class FitText extends BaseComponent {
   static requiredRefs = ['text'];
 
@@ -661,8 +572,6 @@ export class FitText extends BaseComponent {
   #width = 0;
 
   setup() {
-    // Fitted in the observer's callback (after layout, before paint); run
-    // through requestAnimationFrame it read the width before layout, forcing one.
     this.#observer = new ResizeObserver(() => this.#fit());
     this.#observer.observe(this);
 
@@ -674,11 +583,7 @@ export class FitText extends BaseComponent {
     this.#observer = null;
   }
 
-  /**
-   * Text width scales linearly with font size, so one measurement is enough.
-   *
-   * @param {boolean} [force] - Refit even when the width has not changed
-   */
+  /** @param {boolean} [force] - Refit even when the width has not changed */
   #fit(force = false) {
     const available = this.clientWidth;
     if (!available || (!force && available === this.#width)) return;
@@ -696,11 +601,6 @@ export class FitText extends BaseComponent {
 
 defineComponent('fit-text', FitText);
 
-/* ==========================================================================
-   <deferred-media>
-   ========================================================================== */
-
-/** Loads heavy media only once the customer asks for it. */
 export class DeferredMedia extends BaseComponent {
   static requiredRefs = ['template'];
 
@@ -728,13 +628,7 @@ export class DeferredMedia extends BaseComponent {
     this.#cancelObserve = null;
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
-  /**
-   * Insert the template's contents and start playback where applicable.
-   *
-   * @returns {HTMLElement|null} The inserted media element.
-   */
+  /** @returns {HTMLElement|null} The inserted media element. */
   load() {
     if (this.#loaded) return this.querySelector('video, iframe, model-viewer');
 
@@ -765,8 +659,6 @@ export class DeferredMedia extends BaseComponent {
     return this.#loaded;
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   #loadWhenVisible() {
     if (!('IntersectionObserver' in window)) {
       this.load();
@@ -789,11 +681,6 @@ export class DeferredMedia extends BaseComponent {
 
 defineComponent('deferred-media', DeferredMedia);
 
-/* ==========================================================================
-   <share-button>
-   ========================================================================== */
-
-/** Share a link. */
 export class ShareButton extends BaseComponent {
   static requiredRefs = ['button'];
 
@@ -835,11 +722,7 @@ export class ShareButton extends BaseComponent {
     await this.copy();
   };
 
-  /**
-   * Copy the link and confirm it.
-   *
-   * @returns {Promise<boolean>}
-   */
+  /** @returns {Promise<boolean>} */
   async copy() {
     try {
       await navigator.clipboard.writeText(this.url);
@@ -867,7 +750,6 @@ export class ShareButton extends BaseComponent {
     }, 3000);
   }
 
-  /** Put the URL on screen and select it, so it can be copied by hand. */
   #selectFallback() {
     const { feedback } = this.refs;
     if (!(feedback instanceof HTMLElement)) {
@@ -893,17 +775,6 @@ export class ShareButton extends BaseComponent {
 
 defineComponent('share-button', ShareButton);
 
-/* ==========================================================================
-   <custom-select>
-   ========================================================================== */
-
-/**
- * The custom dropdown from `snippets/custom-select.liquid`. `<details>` opens
- * and closes it on its own and each `<li>` holds a radio, so forms and other
- * scripts read it like radio buttons. This adds what a dropdown is expected
- * to do: close on pick, outside click, Escape and Tab, and keep the trigger
- * showing the chosen value.
- */
 export class CustomSelect extends BaseComponent {
   static requiredRefs = ['details', 'trigger', 'value'];
 
@@ -915,16 +786,12 @@ export class CustomSelect extends BaseComponent {
     this.on(this, 'keydown', this.#onKeydown);
     this.on(this, 'focusout', this.#onFocusOut);
 
-    // A pointer pick closes the list. Arrow keys also fire `click` on the
-    // radio they land on, but never on the label, so browsing stays open.
     this.delegate('click', '.custom-select__option', () => this.#closeAfterPick());
 
     this.on(document, 'pointerdown', (event) => {
       if (details.open && event.target instanceof Node && !this.contains(event.target)) this.close();
     });
   }
-
-  /* --------------------------------------------------------- public API -- ---- */
 
   /** @returns {HTMLInputElement|null} */
   get checkedInput() {
@@ -938,8 +805,6 @@ export class CustomSelect extends BaseComponent {
   }
 
   /**
-   * Check a value. Fires `change` like a person picking it would.
-   *
    * @param {string} value
    * @returns {boolean} True when the value exists.
    */
@@ -954,7 +819,6 @@ export class CustomSelect extends BaseComponent {
     return true;
   }
 
-  /** Show the checked value on the trigger. Call after checking a radio from code. */
   sync() {
     const input = this.checkedInput;
     if (!input) return;
@@ -969,15 +833,11 @@ export class CustomSelect extends BaseComponent {
     if (focus) this.refs.trigger.focus({ preventScroll: true });
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
-  /** Opening moves focus onto the chosen value, so arrow keys work straight away. */
   #onToggle = () => {
     if (!this.refs.details.open) return;
     (this.checkedInput || this.querySelector('input[type="radio"]'))?.focus({ preventScroll: true });
   };
 
-  /** Let the change land first, then close. */
   #closeAfterPick() {
     requestAnimationFrame(() => this.close({ focus: true }));
   }
@@ -996,7 +856,6 @@ export class CustomSelect extends BaseComponent {
     if (!(input instanceof HTMLInputElement) || input.type !== 'radio') return;
 
     if (event.key === 'Enter') {
-      // Enter on a radio would submit the form it belongs to.
       event.preventDefault();
       this.select(input.value);
       this.close({ focus: true });
@@ -1005,7 +864,7 @@ export class CustomSelect extends BaseComponent {
     }
   };
 
-  /** Tabbing out of an open list closes it. @param {FocusEvent} event */
+  /** @param {FocusEvent} event */
   #onFocusOut = (event) => {
     if (!this.refs.details.open) return;
     if (!(event.relatedTarget instanceof Node) || this.contains(event.relatedTarget)) return;

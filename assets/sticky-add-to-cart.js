@@ -1,19 +1,9 @@
-/**
- * `<sticky-add-to-cart>` — the buy bar that appears once the real one has
- * scrolled away.
- *
- * @module @theme/sticky-add-to-cart
- */
+/** @module @theme/sticky-add-to-cart */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS } from '@theme/events';
 import { themeString, formatMoney, labelTarget } from '@theme/utilities';
 
-/* ==========================================================================
-   <sticky-add-to-cart>
-   ========================================================================== */
-
-/** The bar that appears once the real buy button has scrolled away. */
 export class StickyAddToCart extends BaseComponent {
   static requiredRefs = ['submit'];
 
@@ -68,8 +58,6 @@ export class StickyAddToCart extends BaseComponent {
     this.#observer = null;
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {HTMLElement|Document} */
   get root() {
     return document.querySelector('[data-product-root]') || document;
@@ -112,8 +100,6 @@ export class StickyAddToCart extends BaseComponent {
     button.disabled = !variant.available;
     labelTarget(button).textContent = variant.available ? themeString('addToCart', '') : themeString('soldOut', '');
   }
-
-  /* ---------------------------------------------------------- internals -- ---- */
 
   #observeTrigger() {
     const id = this.dataset.watch;

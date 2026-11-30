@@ -1,9 +1,4 @@
-/**
- * The cart. Every mutation in the theme goes through this module, and nothing
- * else is allowed to POST to a cart endpoint.
- *
- * @module @theme/cart-drawer
- */
+/** @module @theme/cart-drawer */
 
 import { DrawerComponent, Overlay } from '@theme/dialog';
 import { BaseComponent, defineComponent } from '@theme/component';
@@ -11,14 +6,7 @@ import { EVENTS, cartUpdatedDetail, cartErrorDetail } from '@theme/events';
 import { CartError, announce, announceUrgent, fetchConfig, formatMoney, getRoute, parseResponse, themeString } from '@theme/utilities';
 import { applySections, clearSectionCache } from '@theme/section-renderer';
 
-/* ==========================================================================
-   Cart state owner
-   ========================================================================== */
-
 /**
- * Turn the name a piece of markup uses for a section into the id Shopify
- * actually renders it under.
- *
  * @param {string} name
  * @returns {string} The rendered id, or `name` unchanged when nothing matches.
  */
@@ -33,8 +21,6 @@ function resolveSectionId(name) {
 }
 
 /**
- * Whether a section has somewhere to land on the page as it stands.
- *
  * @param {string} id
  * @returns {boolean}
  */
@@ -45,8 +31,6 @@ function isSectionOnPage(id) {
 }
 
 /**
- * Split a code field into individual codes.
- *
  * @param {string} value
  * @returns {string[]}
  */
@@ -62,8 +46,6 @@ function parseCodes(value) {
 }
 
 /**
- * Shopify's discount route for a set of codes.
- *
  * @param {string[]} codes
  * @returns {string}
  */
@@ -75,8 +57,6 @@ function discountUrl(codes) {
 }
 
 /**
- * Whether a cart is actually being discounted by a given code.
- *
  * @param {Object} state A cart, as returned by Shopify.
  * @param {string} code
  * @returns {boolean}
@@ -99,10 +79,6 @@ export function cartHasDiscount(state, code) {
   return titles.some((title) => String(title || '').toUpperCase() === wanted);
 }
 
-/**
- * The single source of truth for cart state and the only code in the theme that
- * writes to a cart endpoint.
- */
 export const cart = {
   /** @type {Object|null} Last known cart object. */
   state: null,
@@ -114,14 +90,7 @@ export const cart = {
   /** @type {number} */
   _pending: 0,
 
-  /**
-   * Section ids that should be re-rendered with every mutation, against the
-   * number of elements currently asking for each. Registered by the elements
-   * that own them, so a page that has no free shipping bar never asks the
-   * server to render one.
-   *
-   * @type {Map<string, number>}
-   */
+  /** @type {Map<string, number>} */
   _sections: new Map(),
 
   /** @param {string} sectionId */
@@ -155,11 +124,7 @@ export const cart = {
     return document.querySelector('cart-drawer') || document.body;
   },
 
-  /* ------------------------------------------------------------ mutations ---- */
-
   /**
-   * Add one or more items.
-   *
    * @param {Object|Object[]} items A line item, or several.
    * @param {Object} [options]
    * @param {boolean} [options.open=true] Open the drawer afterwards.
@@ -192,8 +157,6 @@ export const cart = {
   },
 
   /**
-   * Change a line's quantity.
-   *
    * @param {Object} options
    * @param {string} [options.key] Line item key.
    * @param {number} [options.line] One-based line index.
@@ -230,8 +193,6 @@ export const cart = {
   },
 
   /**
-   * Swap a line for a different variant, keeping its quantity and properties.
-   *
    * @param {Object} options
    * @param {string} options.key Existing line key.
    * @param {number} options.id New variant id.
@@ -249,8 +210,6 @@ export const cart = {
   },
 
   /**
-   * Remove a line.
-   *
    * @param {Object} options
    * @param {string} [options.key]
    * @param {number} [options.line]
@@ -261,8 +220,6 @@ export const cart = {
   },
 
   /**
-   * Update the order note.
-   *
    * @param {string} note
    * @returns {Promise<Object>}
    */
@@ -276,8 +233,6 @@ export const cart = {
   },
 
   /**
-   * Update cart attributes.
-   *
    * @param {Object} attributes
    * @returns {Promise<Object>}
    */
@@ -296,8 +251,6 @@ export const cart = {
   },
 
   /**
-   * Hand a discount code to Shopify, so Shopify prices the cart.
-   *
    * @param {string} code One code, or several separated by commas.
    * @returns {Promise<Object>} The cart, after Shopify has priced it.
    */
@@ -321,11 +274,7 @@ export const cart = {
     return data;
   },
 
-  /**
-   * Clear the stored discount code.
-   *
-   * @returns {Promise<Object>}
-   */
+  /** @returns {Promise<Object>} */
   async removeDiscount() {
     const data = await this.updateAttributes({ discount_code: '' });
     this._dispatch(EVENTS.CART_DISCOUNT, { code: null, codes: [], applied: [], cart: data });
@@ -339,11 +288,7 @@ export const cart = {
     return code ? `${base}?discount=${encodeURIComponent(code)}` : base;
   },
 
-  /* --------------------------------------------------------------- reads ---- */
-
   /**
-   * Re-fetch the cart and re-render the registered sections.
-   *
    * @param {Object} [options]
    * @param {Object} [options.sections] Already-rendered sections to apply instead of fetching.
    * @returns {Promise<Object>}
@@ -379,17 +324,12 @@ export const cart = {
     return this.state?.item_count ?? 0;
   },
 
-  /* ----------------------------------------------------------- internals ---- */
-
   /**
    * @param {string} url
    * @param {Object} body
    * @returns {Promise<Object>}
    */
   _post(url, body) {
-    // Requests run one after another instead of aborting each other. An
-    // aborted POST may or may not have reached Shopify, so two quick Add to
-    // cart clicks or rapid +/− presses would silently lose updates.
     const run = () => this._send(url, body);
     const next = this._queue.then(run, run);
     this._queue = next.catch(() => {});
@@ -411,8 +351,6 @@ export const cart = {
       try {
         response = await fetch(url, fetchConfig('json', { body }));
       } catch {
-        // Offline, DNS, CORS: the browser's own text ("Failed to fetch") is
-        // not something to show a customer.
         throw new CartError(themeString('cartError', ''), { status: 0 });
       }
 
@@ -458,11 +396,7 @@ export const cart = {
     this.host.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
   },
 
-  /**
-   * Show the customer what just happened, in whichever way the merchant chose.
-   *
-   * @param {Object} added
-   */
+  /** @param {Object} added */
   async _reveal(added) {
     const behaviour = window.Theme?.settings?.cartType || 'drawer';
 
@@ -488,11 +422,6 @@ export const cart = {
   }
 };
 
-/* ==========================================================================
-   <cart-drawer>
-   ========================================================================== */
-
-/** The cart drawer. */
 export class CartDrawer extends DrawerComponent {
   get overlayType() {
     return 'cart';
@@ -508,7 +437,6 @@ export class CartDrawer extends DrawerComponent {
     this.on(document, 'submit', this.#onQuickAdd);
   }
 
-  /** The theme editor: selecting the cart drawer's section opens it for editing. */
   sectionSelected() {
     this.open();
   }
@@ -521,8 +449,6 @@ export class CartDrawer extends DrawerComponent {
     for (const id of (this.dataset.sections || '').split(',')) cart.unregisterSection(id.trim());
     super.teardown();
   }
-
-  /* --------------------------------------------------------- public API -- ---- */
 
   /** @returns {Object|null} The current cart. Read-only by convention. */
   get state() {
@@ -574,8 +500,6 @@ export class CartDrawer extends DrawerComponent {
     return cart.refresh();
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   /** @param {SubmitEvent} event */
   #onQuickAdd = async (event) => {
     const form = event.target;
@@ -586,7 +510,6 @@ export class CartDrawer extends DrawerComponent {
     const button = form.querySelector('[type="submit"]');
     button?.setAttribute('aria-busy', 'true');
 
-    // The card's inline error sits right after its form (inside it would break the button row).
     const next = form.nextElementSibling;
     const error = next instanceof HTMLElement && next.matches('[data-quick-add-error]') ? next : null;
     if (error) {
@@ -603,7 +526,6 @@ export class CartDrawer extends DrawerComponent {
     } catch (failure) {
       if (failure?.name === 'AbortError' || !error) return;
 
-      // `cart.addItem` already put Shopify's message ("You can only add 3 …") on the error.
       error.textContent = failure?.message || themeString('cartError', '');
       error.hidden = false;
     } finally {
@@ -614,18 +536,12 @@ export class CartDrawer extends DrawerComponent {
 
 defineComponent('cart-drawer', CartDrawer);
 
-/* ==========================================================================
-   <cart-upsell>
-   ========================================================================== */
-
-/** Cross-sells inside the cart drawer. */
 export class CartUpsell extends BaseComponent {
   static requiredRefs = ['list'];
 
   /** @type {AbortController|null} */
   #request = null;
 
-  /** The product the current list was fetched for. */
   #loadedFor = null;
 
   setup() {
@@ -659,11 +575,7 @@ export class CartUpsell extends BaseComponent {
     return Math.min(Number(this.dataset.limit) || 2, 10);
   }
 
-  /**
-   * Fetch and render.
-   *
-   * @returns {Promise<boolean>}
-   */
+  /** @returns {Promise<boolean>} */
   async load() {
     const id = this.productId;
     if (!id || this.#loadedFor === id) return false;
@@ -706,8 +618,6 @@ export class CartUpsell extends BaseComponent {
       this.#request = null;
     }
   }
-
-  /* ---------------------------------------------------------- internals -- ---- */
 
   /** @param {Object[]} products */
   #render(products) {
@@ -806,11 +716,6 @@ export class CartUpsell extends BaseComponent {
 
 defineComponent('cart-upsell', CartUpsell);
 
-/* ==========================================================================
-   <cart-free-gift>
-   ========================================================================== */
-
-/** The claim button for a gift the cart has earned. */
 export class CartFreeGift extends BaseComponent {
   setup() {
     if (this.refs.claim) {
@@ -842,11 +747,7 @@ export class CartFreeGift extends BaseComponent {
     return this.dataset.claimed === 'true';
   }
 
-  /**
-   * Add the gift.
-   *
-   * @returns {Promise<boolean>}
-   */
+  /** @returns {Promise<boolean>} */
   async claim() {
     if (!this.variantId || this.claimed) return false;
 

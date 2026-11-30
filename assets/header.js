@@ -1,8 +1,4 @@
-/**
- * Four elements:
- *
- * @module @theme/header
- */
+/** @module @theme/header */
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS } from '@theme/events';
 import {
@@ -17,17 +13,10 @@ import {
 } from '@theme/utilities';
 import { animate, getPreset, motionEnabled, EASING } from '@theme/motion-engine';
 
-/** Pointer must rest this long before a panel opens. */
 const HOVER_IN_DELAY = 70;
 
-/** Grace period after the pointer leaves, so a diagonal path does not dismiss. */
 const HOVER_OUT_DELAY = 180;
 
-/* ==========================================================================
-   <nav-menu>
-   ========================================================================== */
-
-/** The desktop navigation. */
 export class NavMenu extends BaseComponent {
   /** @type {number|null} */
   #hoverTimer = null;
@@ -103,8 +92,6 @@ export class NavMenu extends BaseComponent {
     this.#bayObserver = null;
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {HTMLDetailsElement[]} */
   get items() {
     return /** @type {HTMLDetailsElement[]} */ ([...this.querySelectorAll('[data-nav-details]')]);
@@ -124,11 +111,7 @@ export class NavMenu extends BaseComponent {
     if (!wasOpen) this.#playPanel(details);
   }
 
-  /**
-   * Flip a nested flyout to the other side when it would leave the viewport.
-   *
-   * @param {HTMLDetailsElement} details
-   */
+  /** @param {HTMLDetailsElement} details */
   #placeFlyout(details) {
     const panel = panelOf(details);
     if (!panel || panel.classList.contains('nav__panel--end')) return;
@@ -162,13 +145,7 @@ export class NavMenu extends BaseComponent {
     for (const details of this.items) closeDisclosure(details);
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
-  /**
-   * Bind hover intent to one disclosure, once.
-   *
-   * @param {HTMLDetailsElement} details
-   */
+  /** @param {HTMLDetailsElement} details */
   #bindHover(details) {
     if (this.#bound.has(details)) return;
     this.#bound.add(details);
@@ -178,8 +155,6 @@ export class NavMenu extends BaseComponent {
   }
 
   /**
-   * Turn a plain navigation link into a disclosure so a panel has somewhere to go.
-   *
    * @param {HTMLAnchorElement} link
    * @param {HTMLElement} panel
    * @param {string} name
@@ -220,7 +195,6 @@ export class NavMenu extends BaseComponent {
     return details;
   }
 
-  /** Watch the bay so a panel that arrives late still finds its menu item. */
   #watchBay() {
     const bay = this.closest('sticky-header')?.querySelector('[data-nav-bay]');
     if (!bay) return;
@@ -275,8 +249,6 @@ export class NavMenu extends BaseComponent {
   }
 
   /**
-   * Hover intent.
-   *
    * @param {Event} event
    * @param {HTMLDetailsElement} details
    * @param {boolean} entering
@@ -346,14 +318,7 @@ export class NavMenu extends BaseComponent {
     stops[(current + step + stops.length) % stops.length]?.focus({ preventScroll: true });
   }
 
-  /**
-   * Bring a panel's contents in one after another as it opens: dropdown rows
-   * and mega menu blocks rise, tab rows rise, and the open tab's cards slide in
-   * from the side as they do on a tab change. Only this panel's own rows, so a
-   * sub dropdown plays when it opens rather than with its parent.
-   *
-   * @param {HTMLDetailsElement} details
-   */
+  /** @param {HTMLDetailsElement} details */
   #playPanel(details) {
     const panel = panelOf(details);
     if (!panel || !motionEnabled()) return;
@@ -390,11 +355,7 @@ export class NavMenu extends BaseComponent {
     play(cards, slide.keyframes({ distance: 64, rtl: isRTL() }), 160, 90);
   }
 
-  /**
-   * Move focus to the first link in a panel once it is rendered.
-   *
-   * @param {HTMLDetailsElement} details
-   */
+  /** @param {HTMLDetailsElement} details */
   #focusFirstLink(details) {
     requestAnimationFrame(() => {
       const link = panelOf(details)?.querySelector('a[href], button, summary, [tabindex]:not([tabindex="-1"])');
@@ -411,16 +372,10 @@ export class NavMenu extends BaseComponent {
 
 defineComponent('nav-menu', NavMenu);
 
-/** A dropdown that lives outside the navigation — currently the account menu. */
 export class NavDisclosure extends NavMenu {}
 
 defineComponent('nav-disclosure', NavDisclosure);
 
-/* ==========================================================================
-   <mobile-nav>
-   ========================================================================== */
-
-/** The drawer navigation, in one of two shapes. */
 export class MobileNav extends BaseComponent {
   /** @type {string[]} */
   #stack = [];
@@ -438,12 +393,6 @@ export class MobileNav extends BaseComponent {
     }
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
-  /**
-   * Return to the root panel. Called when the drawer closes, so it reopens at
-   * the top rather than four levels deep.
-   */
   reset() {
     if (this.dataset.mode !== 'slide') return;
     this.#stack = [];
@@ -455,9 +404,6 @@ export class MobileNav extends BaseComponent {
     this.#observer = null;
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
-  /** Copy each mega menu panel that opted into mobile into its placeholder. */
   #adoptMegaPanels() {
     const placeholders = this.querySelectorAll('[data-mobile-mega]');
     if (placeholders.length === 0) return;
@@ -538,7 +484,6 @@ export class MobileNav extends BaseComponent {
     });
   }
 
-  /** Match the container to the active screen. */
   #resize() {
     const screen = this.querySelector('[data-menu-panel][data-active]');
     if (!(screen instanceof HTMLElement)) return;
@@ -574,11 +519,6 @@ defineComponent('mobile-nav', MobileNav);
 
 export default { NavMenu, NavDisclosure, MobileNav };
 
-/* ==========================================================================
-   <market-picker>
-   ========================================================================== */
-
-/** The country and language selector. */
 export class MarketPicker extends BaseComponent {
   /** @type {number|undefined} */
   #closeTimer;
@@ -692,19 +632,11 @@ export class MarketPicker extends BaseComponent {
 
 defineComponent('market-picker', MarketPicker);
 
-/* ==========================================================================
-   <account-anchor>
-   ========================================================================== */
-
-/** Anchors Shopify's account sheet under the account icon. */
 export class AccountAnchor extends BaseComponent {
-  /** The width at which the component switches from bottom drawer to popover. */
   static POPOVER_QUERY = '(min-width: 751px)';
 
-  /** Distance between the bottom of the icon and the top of the sheet. */
   static GAP = 8;
 
-  /** The sheet never comes closer than this to an edge of the window. */
   static MIN_EDGE = 12;
 
   /** @type {HTMLElement|null} */
@@ -743,7 +675,6 @@ export class AccountAnchor extends BaseComponent {
     this.#styled = false;
   }
 
-  /** Points the sheet at the icon. Safe to call when nothing is open. */
   place() {
     const account = this.#account;
     if (!account) return;
@@ -770,7 +701,6 @@ export class AccountAnchor extends BaseComponent {
     );
   }
 
-  /** Adds the one rule the component does not expose a variable for, once. */
   #injectPlacementRule() {
     if (this.#styled) return;
 

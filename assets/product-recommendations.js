@@ -1,14 +1,9 @@
-/**
- * `<product-recommendations>` and `<complementary-products>`.
- *
- * @module @theme/product-recommendations
- */
+/** @module @theme/product-recommendations */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { getRoute, whenIdle, themeString } from '@theme/utilities';
 import { morph } from '@theme/morph';
 
-/** Shared behaviour. Not registered: it has no tag of its own. */
 class RecommendationsBase extends BaseComponent {
   /** @type {AbortController|null} */
   #request = null;
@@ -16,7 +11,6 @@ class RecommendationsBase extends BaseComponent {
   /** @type {IntersectionObserver|null} */
   #observer = null;
 
-  /** The product already rendered, so a re-connect does not refetch. */
   #loadedFor = null;
 
   setup() {
@@ -52,8 +46,6 @@ class RecommendationsBase extends BaseComponent {
     this.#observer = null;
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {'related'|'complementary'} */
   get intent() {
     return 'related';
@@ -66,8 +58,6 @@ class RecommendationsBase extends BaseComponent {
   }
 
   /**
-   * Load recommendations for a different product.
-   *
    * @param {string|number} productId
    * @returns {Promise<boolean>}
    */
@@ -78,11 +68,7 @@ class RecommendationsBase extends BaseComponent {
     return this.load();
   }
 
-  /**
-   * Fetch and render.
-   *
-   * @returns {Promise<boolean>} True when products were rendered.
-   */
+  /** @returns {Promise<boolean>} True when products were rendered. */
   async load() {
     const productId = this.dataset.productId;
     if (!productId) return false;
@@ -142,12 +128,10 @@ class RecommendationsBase extends BaseComponent {
   }
 }
 
-/** Products related to the one being viewed. */
 export class ProductRecommendations extends RecommendationsBase {}
 
 defineComponent('product-recommendations', ProductRecommendations);
 
-/** Complementary products, curated in Shopify's Search & Discovery app. */
 export class ComplementaryProducts extends RecommendationsBase {
   get intent() {
     return 'complementary';

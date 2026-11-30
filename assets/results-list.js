@@ -1,9 +1,4 @@
-/**
- * `<results-list>` — any paginated grid of server-rendered results: a collection,
- * a search results page, or the bundle builder's product picker.
- *
- * @module @theme/results-list
- */
+/** @module @theme/results-list */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS, filterUpdateDetail } from '@theme/events';
@@ -11,7 +6,6 @@ import { fetchSection } from '@theme/section-renderer';
 import { morph } from '@theme/morph';
 import { themeString, announce, announceUrgent, getFocusableElements } from '@theme/utilities';
 
-/** Automatic loads allowed before infinite scroll hands over to the button. */
 const AUTO_LOAD_LIMIT = 3;
 
 export class ResultsList extends BaseComponent {
@@ -26,15 +20,9 @@ export class ResultsList extends BaseComponent {
   /** @type {IntersectionObserver|null} */
   #pageObserver = null;
 
-  /** How many pages infinite scroll has appended without being asked again. */
   #autoLoads = 0;
 
-  /**
-   * First rendered node of each loaded page, used to report which page is in
-   * view without measuring scroll offsets.
-   *
-   * @type {Array<{ page: number, node: Element }>}
-   */
+  /** @type {Array<{ page: number, node: Element }>} */
   #pageAnchors = [];
 
   setup() {
@@ -63,8 +51,6 @@ export class ResultsList extends BaseComponent {
     this.#sentinelObserver = null;
     this.#pageObserver = null;
   }
-
-  /* --------------------------------------------------------- public API -- ---- */
 
   /** @returns {'paginate'|'load-more'|'infinite'} */
   get pagination() {
@@ -110,8 +96,6 @@ export class ResultsList extends BaseComponent {
   }
 
   /**
-   * Replace the results with freshly rendered HTML.
-   *
    * @param {string} html Section HTML containing a `<results-list>`.
    * @param {Object} [options]
    * @param {boolean} [options.focus=true] Move focus to the results.
@@ -145,11 +129,7 @@ update(html, { focus = true, scroll = false } = {}) {
   return true;
 }
 
-  /**
-   * Append the next page.
-   *
-   * @returns {Promise<boolean>}
-   */
+  /** @returns {Promise<boolean>} */
   loadMore() {
     const url = this.nextUrl;
     if (!url || this.hasAttribute('data-loading')) return Promise.resolve(false);
@@ -157,11 +137,7 @@ update(html, { focus = true, scroll = false } = {}) {
     return this.#loadPage(url, 'append');
   }
 
-  /**
-   * Prepend the previous page.
-   *
-   * @returns {Promise<boolean>}
-   */
+  /** @returns {Promise<boolean>} */
   loadPrevious() {
     const url = this.previousUrl;
     if (!url || this.hasAttribute('data-loading')) return Promise.resolve(false);
@@ -170,8 +146,6 @@ update(html, { focus = true, scroll = false } = {}) {
   }
 
   /**
-   * Go to a numbered page, replacing the current results.
-   *
    * @param {string} url
    * @param {Object} [options]
    * @param {boolean} [options.push=true]
@@ -202,7 +176,6 @@ update(html, { focus = true, scroll = false } = {}) {
     }
   }
 
-  /** Move focus to the results container. */
   focusResults() {
     const target = this.refs.grid;
     if (!(target instanceof HTMLElement)) return;
@@ -210,8 +183,6 @@ update(html, { focus = true, scroll = false } = {}) {
     if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
     target.focus({ preventScroll: true });
   }
-
-  /* ------------------------------------------------------------ loading -- ---- */
 
   /**
    * @param {string} url
@@ -292,8 +263,6 @@ update(html, { focus = true, scroll = false } = {}) {
     return response.text();
   }
 
-  /* ------------------------------------------------------------- wiring -- ---- */
-
 #bindControls() {
   this.on(this, 'click', (event) => {
     if (event.defaultPrevented || event.button !== 0) return;
@@ -325,7 +294,6 @@ update(html, { focus = true, scroll = false } = {}) {
   });
 }
 
-  /** Apply whatever the current mode requires, and make deep links recoverable. */
   #applyMode() {
     this.#sentinelObserver?.disconnect();
     this.#sentinelObserver = null;
@@ -358,7 +326,6 @@ update(html, { focus = true, scroll = false } = {}) {
     this.#pageAnchors.sort((a, b) => a.page - b.page);
   }
 
-  /** Keep the address bar pointing at the page currently in view. */
   #observePages() {
     this.#pageObserver?.disconnect();
     this.#pageObserver = null;
@@ -451,8 +418,6 @@ update(html, { focus = true, scroll = false } = {}) {
     this.#sentinelObserver.observe(sentinel);
   }
 
-  /* ----------------------------------------------------------- feedback -- ---- */
-
   /** @param {boolean} loading */
   #setLoading(loading) {
     this.toggleAttribute('data-loading', loading);
@@ -488,10 +453,6 @@ update(html, { focus = true, scroll = false } = {}) {
   }
 
   /**
-   * Put focus on the first item that just arrived, so a keyboard user continues
-   * from where the content grew rather than from a button that is now a
-   * screenful away.
-   *
    * @param {Element} first
    * @param {'append'|'prepend'} direction
    */

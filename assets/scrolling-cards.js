@@ -1,29 +1,15 @@
-/**
- * `<scrolling-cards>` — the heading's lines slide in from either side and each
- * glass card grows into place as the section scrolls past.
- *
- * Every value is scroll-linked rather than played once: it follows the page in
- * both directions. Positions are eased towards their target on each frame, so
- * the movement trails the scroll slightly instead of snapping with it, and the
- * loop stops as soon as everything has settled.
- *
- * @module @theme/scrolling-cards
- */
+/** @module @theme/scrolling-cards */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { subscribeToTicker } from '@theme/motion-engine';
 import { clamp, prefersReducedMotion } from '@theme/utilities';
 
-/** Share of the remaining distance covered per frame. */
 const EASE = 0.1;
 
-/** Below this, a value counts as arrived. */
 const SETTLED = 0.05;
 
-/** The heading lines are in place once this share of the section has scrolled by. */
 const LINES_DONE = 0.55;
 
-/** A card reaches full size once this share of its own passage has scrolled by. */
 const CARD_DONE = 0.45;
 
 const DESKTOP = window.matchMedia('(min-width: 990px)');
@@ -102,8 +88,6 @@ export class ScrollingCards extends BaseComponent {
     }
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   #start() {
     if (this.#unsubscribe) return;
     this.#unsubscribe = subscribeToTicker((scrollY) => this.#update(scrollY));
@@ -116,7 +100,6 @@ export class ScrollingCards extends BaseComponent {
     this.#frame = null;
   }
 
-  /** Page positions, measured without the transforms this component applies. */
   #measure() {
     const scrollY = window.scrollY;
     const rect = this.getBoundingClientRect();

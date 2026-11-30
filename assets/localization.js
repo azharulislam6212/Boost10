@@ -1,8 +1,4 @@
-/**
- * `<localization-form>` — the country/region and language selectors.
- *
- * @module @theme/localization
- */
+/** @module @theme/localization */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { debounce, themeString, announce, getFocusableElements } from '@theme/utilities';
@@ -47,8 +43,6 @@ export class LocalizationForm extends BaseComponent {
 
     this.on(this.refs.content, 'keydown', this.#onContentKeydown);
   }
-
-  /* --------------------------------------------------------- public API -- ---- */
 
   /** @returns {boolean} */
   get isOpen() {
@@ -104,11 +98,7 @@ export class LocalizationForm extends BaseComponent {
     }
   }
 
-  /**
-   * Hide options that do not match a term.
-   *
-   * @param {string} term
-   */
+  /** @param {string} term */
   filter(term) {
     const needle = String(term || '')
       .trim()
@@ -134,8 +124,6 @@ export class LocalizationForm extends BaseComponent {
         : themeString('localizationNoResults', '')
     );
   }
-
-  /* ---------------------------------------------------------- internals -- ---- */
 
   /** @returns {HTMLElement|null} */
   #selectedOption() {

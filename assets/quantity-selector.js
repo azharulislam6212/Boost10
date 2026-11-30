@@ -1,11 +1,4 @@
-/**
- * `<quantity-selector>` is the stepper used on the product page, in the cart,
- * in the cart drawer and inside the quick option drawer. One component for all
- * four, because a quantity rule that is enforced in one place and not another
- * is a bug report waiting to happen.
- *
- * @module @theme/quantity-selector
- */
+/** @module @theme/quantity-selector */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS } from '@theme/events';
@@ -19,10 +12,7 @@ export class QuantitySelector extends BaseComponent {
   /** @type {(value: number) => void} */
   #notify = () => {};
 
-  /** Last value broadcast, so a no-op blur does not fire a cart request. */
   #lastNotified = null;
-
-  /* ------------------------------------------------------------ lifecycle ---- */
 
   setup() {
     const input = this.refs?.input;
@@ -58,8 +48,6 @@ export class QuantitySelector extends BaseComponent {
     this.#clampToRules();
     this.#syncButtons();
   }
-
-  /* --------------------------------------------------------- public API ---- */
 
   /** @returns {number} The current quantity. */
   get value() {
@@ -113,8 +101,6 @@ export class QuantitySelector extends BaseComponent {
   }
 
   /**
-   * Set the quantity, applying the minimum, maximum and increment rules.
-   *
    * @param {number} next
    * @param {{ silent?: boolean }} [options] Pass `silent` to skip the change event.
    * @returns {number} The value actually applied.
@@ -130,8 +116,6 @@ export class QuantitySelector extends BaseComponent {
 
     this.#syncButtons();
 
-    // A silent set records known state (for example the quantity the cart
-    // actually accepted), so the next real change is compared against it.
     if (silent) {
       this.#notify.cancel?.();
       this.#lastNotified = applied;
@@ -142,11 +126,7 @@ export class QuantitySelector extends BaseComponent {
     return applied;
   }
 
-  /**
-   * Move by one increment.
-   *
-   * @param {number} direction 1 or -1.
-   */
+  /** @param {number} direction 1 or -1. */
   stepBy(direction) {
     const before = this.value;
     const applied = this.setValue(before + this.step * direction);
@@ -166,16 +146,12 @@ export class QuantitySelector extends BaseComponent {
   }
 
   /**
-   * Show a validation message under the field.
-   *
    * @param {string} text Already translated. Pass an empty string to clear.
    * @param {boolean} [announceIt=false] Also send it to the polite live region.
    */
   message(text, announceIt = false) {
     this.#message(text, announceIt);
   }
-
-  /* ---------------------------------------------------------- internals ---- */
 
   /**
    * @param {number} value
@@ -228,10 +204,6 @@ export class QuantitySelector extends BaseComponent {
     input.setAttribute('aria-valuenow', String(value));
   }
 
-  /**
-   * While typing, only the buttons are updated. Correcting the value here is
-   * what makes a field fight the customer as they type a two-digit number.
-   */
   #onInput = () => {
     this.#message('');
     this.#syncButtons();
@@ -244,8 +216,6 @@ export class QuantitySelector extends BaseComponent {
 
     const typed = Number.parseInt(input.value, 10);
 
-    // An empty or unreadable field puts the last value back. Treating it as
-    // the minimum, or as 0, would change or remove a cart line by accident.
     if (!Number.isFinite(typed)) {
       const restore = this.#lastNotified ?? this.min;
       input.value = String(restore);
@@ -326,12 +296,7 @@ export class QuantitySelector extends BaseComponent {
     });
   }
 
-  /**
-   * Cart line updates hit the network, so they wait. A product form stepper
-   * only updates local state, so it responds immediately.
-   *
-   * @returns {number}
-   */
+  /** @returns {number} */
   #debounceDelay() {
     const explicit = Number(this.dataset.debounce);
 

@@ -1,18 +1,5 @@
-/**
- * Pure, dependency-free helpers. This module imports nothing and touches no
- * component: it is the bottom of the dependency graph, and everything else may
- * import it safely.
- *
- * @module @theme/utilities
- */
+/** @module @theme/utilities */
 
-/* ========================================================================== */
-/* ========================================================================== */
-
-/**
- * Error thrown by any theme request that completes with a non-OK status or an
- * error body. Carries the HTTP status so callers can branch on it.
- */
 export class RequestError extends Error {
   /**
    * @param {string} message Customer-facing, already-translated message.
@@ -28,10 +15,6 @@ export class RequestError extends Error {
   }
 }
 
-/**
- * Cart-specific request failure. Adds the line index when the failure is scoped
- * to a single cart line.
- */
 export class CartError extends RequestError {
   /**
    * @param {string} message
@@ -48,8 +31,6 @@ export class CartError extends RequestError {
 }
 
 /**
- * Builds the request init for every mutating call in the theme.
- *
  * @param {'json'|'javascript'|'html'} [type='json'] Value used for `Accept`.
  * @param {Object} [options]
  * @param {string} [options.method='POST']
@@ -91,8 +72,6 @@ export function fetchConfig(type = 'json', { method = 'POST', body = null, signa
 }
 
 /**
- * Parses a response and throws a typed error when the request failed.
- *
  * @param {Response} response
  * @param {Object} [options]
  * @param {typeof RequestError} [options.ErrorClass=RequestError]
@@ -120,8 +99,6 @@ export async function parseResponse(response, { ErrorClass = RequestError, fallb
 }
 
 /**
- * Resolves a Shopify route from the global `Theme.routes` map.
- *
  * @param {string} name Key from `Theme.routes`, e.g. `'cartAdd'`.
  * @param {Object} [options]
  * @param {boolean} [options.json=false] Append `.js` for the AJAX endpoints.
@@ -139,8 +116,6 @@ export function getRoute(name, { json = false } = {}) {
 }
 
 /**
- * Reads a translated string from the global `Theme.strings` map.
- *
  * @param {string} key
  * @param {string} [fallback='']
  * @param {Record<string, string|number>} [replacements] Replaces `[token]` placeholders.
@@ -156,17 +131,10 @@ export function themeString(key, fallback = '', replacements = {}) {
   return value;
 }
 
-/* ========================================================================== */
-/* ========================================================================== */
-
 /** @type {HTMLTextAreaElement|null} */
 let entityDecoder = null;
 
 /**
- * Shopify HTML-escapes translations whose key does not end in `_html`, so a
- * string such as `We couldn&#39;t…` would reach `textContent` with the entity
- * showing. Decode before use; the result is only ever written as text.
- *
  * @param {string} value
  * @returns {string}
  */
@@ -178,8 +146,6 @@ function decodeEntities(value) {
 }
 
 /**
- * Delays invocation until `wait` ms have passed without another call.
- *
  * @template {(...args: any[]) => any} T
  * @param {T} fn
  * @param {number} [wait=300]
@@ -211,8 +177,6 @@ export function debounce(fn, wait = 300, { leading = false } = {}) {
 }
 
 /**
- * Caps invocation to at most once per `limit` ms, trailing edge included.
- *
  * @template {(...args: any[]) => any} T
  * @param {T} fn
  * @param {number} [limit=200]
@@ -249,9 +213,6 @@ export function throttle(fn, limit = 200) {
 }
 
 /**
- * Coalesces calls into one per animation frame. Use for scroll and resize work
- * that writes to the DOM — `throttle` still fires between frames and thrashes.
- *
  * @template {(...args: any[]) => any} T
  * @param {T} fn
  * @returns {T & { cancel: () => void }}
@@ -286,18 +247,12 @@ export function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/**
- * Resolves after the next paint. Useful between a DOM write and a measurement.
- *
- * @returns {Promise<void>}
- */
+/** @returns {Promise<void>} */
 export function nextFrame() {
   return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 }
 
 /**
- * Runs a callback when the browser is idle, with a timeout fallback for Safari.
- *
  * @param {() => void} fn
  * @param {number} [timeout=2000]
  * @returns {number}
@@ -309,14 +264,9 @@ export function whenIdle(fn, timeout = 2000) {
   return setTimeout(fn, 1);
 }
 
-/* ========================================================================== */
-/* ========================================================================== */
-
 const MONEY_PATTERN = /\{\{\s*(\w+)\s*\}\}/;
 
 /**
- * Formats an integer number of cents using a Shopify money format string.
- *
  * @param {number|string} cents Amount in the store's minor unit.
  * @param {string} [format] Defaults to `Theme.shop.moneyFormat`.
  * @returns {string}
@@ -379,13 +329,7 @@ export function formatMoney(cents, format) {
   return moneyFormat.replace(MONEY_PATTERN, formatted);
 }
 
-/* ========================================================================== */
-/* ========================================================================== */
-
 /**
- * Writes into one of the two shared live regions rendered by
- * `snippets/live-region.liquid`.
- *
  * @param {string} message Already-translated text.
  * @param {'polite'|'assertive'} [priority='polite']
  */
@@ -403,18 +347,10 @@ export function announce(message, priority = 'polite') {
   });
 }
 
-/**
- * Announces through the assertive region. Reserve this for errors and blocking
- * states — it interrupts whatever the screen reader is currently saying.
- *
- * @param {string} message
- */
+/** @param {string} message */
 export function announceUrgent(message) {
   announce(message, 'assertive');
 }
-
-/* ========================================================================== */
-/* ========================================================================== */
 
 const STORAGE_PREFIX = () => globalThis.Theme?.storageKey || 'theme';
 
@@ -436,7 +372,6 @@ function canUseStorage() {
   return storageAvailable;
 }
 
-/** Shop-scoped, failure-tolerant `localStorage` wrapper. */
 export const storage = {
   /**
    * @param {string} key
@@ -499,9 +434,6 @@ export const storage = {
   }
 };
 
-/* ========================================================================== */
-/* ========================================================================== */
-
 /**
  * @param {string} query
  * @returns {boolean}
@@ -510,11 +442,7 @@ export function matchesQuery(query) {
   return typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
 }
 
-/**
- * Read this before every animation. Motion must be a no-op when it is true.
- *
- * @returns {boolean}
- */
+/** @returns {boolean} */
 export function prefersReducedMotion() {
   return matchesQuery('(prefers-reduced-motion: reduce)');
 }
@@ -534,13 +462,7 @@ export function isRTL() {
   return document.documentElement.getAttribute('dir') === 'rtl';
 }
 
-/* ========================================================================== */
-/* ========================================================================== */
-
 /**
- * Whether an element is rendered and takes up space. Cheaper and more reliable
- * than reading computed styles.
- *
  * @param {Element|null} element
  * @returns {boolean}
  */
@@ -572,9 +494,6 @@ export function isInViewport(element, threshold = 0) {
 }
 
 /**
- * Calls `callback` the first time an element enters the viewport, then stops
- * observing. The returned function cancels early.
- *
  * @param {Element} element
  * @param {(entry: IntersectionObserverEntry) => void} callback
  * @param {IntersectionObserverInit} [options]
@@ -598,9 +517,6 @@ export function onVisible(element, callback, options = { rootMargin: '200px 0px'
 
   return () => observer.disconnect();
 }
-
-/* ========================================================================== */
-/* ========================================================================== */
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -632,8 +548,6 @@ export function getFocusableElements(container) {
 }
 
 /**
- * Traps Tab navigation inside a container until the returned function runs.
- *
  * @param {HTMLElement} container
  * @param {Object} [options]
  * @param {HTMLElement|null} [options.initialFocus] Defaults to the first focusable child.
@@ -641,8 +555,6 @@ export function getFocusableElements(container) {
  * @returns {() => void} Release function that restores the previous focus.
  */
 /**
- * Enough about an element to find its re-rendered copy later.
- *
  * @param {Element|null} element
  * @returns {{ id: string, selector: string, scopeKey: string }|null}
  */
@@ -719,9 +631,6 @@ export function trapFocus(container, { initialFocus = null, signal } = {}) {
 
   const release = () => {
     controller.abort();
-    // The opener may have been re-rendered while the overlay was open (a
-    // product card after add to cart, a section after a cart update), so look
-    // for its replacement rather than focusing a detached node.
     const target = previouslyFocused?.isConnected ? previouslyFocused : findFocusTarget(opener);
     if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
   };
@@ -731,12 +640,7 @@ export function trapFocus(container, { initialFocus = null, signal } = {}) {
   return release;
 }
 
-/* ========================================================================== */
-/* ========================================================================== */
-
 /**
- * Horizontal and vertical swipe detection using Pointer Events.
- *
  * @param {HTMLElement} element
  * @param {Object} handlers
  * @param {(detail: {distance: number, duration: number}) => void} [handlers.onSwipeLeft]
@@ -806,8 +710,6 @@ export function createSwipeDetector(element, handlers = {}, { threshold = 40, re
 }
 
 /**
- * Two-finger pinch detection for the mobile zoom modal.
- *
  * @param {HTMLElement} element
  * @param {(detail: {scale: number, centerX: number, centerY: number}) => void} onPinch
  * @param {Object} [options]
@@ -876,9 +778,6 @@ export function createPinchDetector(element, onPinch, { onPinchStart, onPinchEnd
   return destroy;
 }
 
-/* ========================================================================== */
-/* ========================================================================== */
-
 /**
  * @param {number} value
  * @param {number} min
@@ -901,8 +800,6 @@ export function uniqueId(prefix = 'b10') {
 }
 
 /**
- * Escapes a string for safe insertion into markup.
- *
  * @param {string} value
  * @returns {string}
  */
@@ -916,8 +813,6 @@ export function escapeHtml(value) {
 }
 
 /**
- * Reads a `<script type="application/json">` payload rendered by Liquid.
- *
  * @param {ParentNode|Element|null} source The script element, or a container to search.
  * @param {string} [selector] Required only when `source` is a container.
  * @param {*} [fallback=null]
@@ -936,8 +831,6 @@ export function parseJSONScript(source, selector, fallback = null) {
 }
 
 /**
- * Read JSON out of an *attribute* rather than out of an element's text.
- *
  * @param {Element|null|undefined} element
  * @param {string} attribute
  * @param {*} [fallback=null]
@@ -956,8 +849,6 @@ export function parseJSONAttribute(element, attribute, fallback = null) {
 }
 
 /**
- * Where a button's words live.
- *
  * @param {HTMLElement} button
  * @returns {HTMLElement} The element to write the label into.
  */
@@ -966,13 +857,7 @@ export function labelTarget(button) {
   return label instanceof HTMLElement ? label : button;
 }
 
-/**
- * Keep a click on a `[data-overlay-open]` button whose overlay module has not
- * defined the element yet, and open the overlay once it has. Links are left
- * alone: they already work without the overlay.
- *
- * @param {Document|HTMLElement} [root=document]
- */
+/** @param {Document|HTMLElement} [root=document] */
 export function bufferOverlayTriggers(root = document) {
   root.addEventListener('click', (event) => {
     const trigger = event.target instanceof Element ? event.target.closest('[data-overlay-open]') : null;
@@ -1012,18 +897,9 @@ export function getCssVar(name, target = document.documentElement) {
   return getComputedStyle(target).getPropertyValue(property).trim();
 }
 
-/* ========================================================================== */
-/* ========================================================================== */
-
-/**
- * Reference count, so nested overlays (a quick add opening the cart drawer)
- * only release the page when the last one closes.
- *
- * @type {number}
- */
+/** @type {number} */
 let scrollLockCount = 0;
 
-/** Freezes page scrolling while an overlay is open. */
 export function lockScroll() {
   scrollLockCount += 1;
   if (scrollLockCount > 1) return;
@@ -1036,10 +912,6 @@ export function lockScroll() {
   document.querySelector('smooth-scrollbar')?.stop?.();
 }
 
-/**
- * Releases one scroll lock. The page is restored only when the count reaches
- * zero, and the scroll position is put back exactly where it was.
- */
 export function unlockScroll() {
   scrollLockCount = Math.max(0, scrollLockCount - 1);
   if (scrollLockCount > 0) return;
@@ -1055,22 +927,11 @@ export function isScrollLocked() {
   return scrollLockCount > 0;
 }
 
-/* ==========================================================================
-   Disclosure mechanics
-   --------------------------------------------------------------------------
-   Opening and closing a `<details>` with a transition, and measuring a panel
-   that has no height until it is open.
-   ========================================================================== */
-
-/** Ceiling for waiting on `transitionend`, in case a panel never transitions. */
 const DISCLOSURE_FALLBACK = 600;
 
-/** How long the reveal will wait for a panel's height to settle, in frames. */
 const REVEAL_MAX_FRAMES = 6;
 
 /**
- * The animated part of a `<details>`.
- *
  * @param {HTMLDetailsElement} details
  * @returns {HTMLElement|null}
  */
@@ -1079,8 +940,6 @@ export function panelOf(details) {
 }
 
 /**
- * Give a measured panel a pixel height to animate to, and take it away again.
- *
  * @param {HTMLElement|null} panel
  * @param {'open'|'close'} direction
  */
@@ -1108,11 +967,7 @@ export function measurePanel(panel, direction) {
   );
 }
 
-/**
- * Release the panel's clip once its reveal has finished.
- *
- * @param {HTMLDetailsElement} details
- */
+/** @param {HTMLDetailsElement} details */
 export function settleDisclosure(details) {
   if (prefersReducedMotion()) {
     details.setAttribute('data-settled', '');
@@ -1139,11 +994,7 @@ export function settleDisclosure(details) {
   details.dataset.settleTimer = String(window.setTimeout(done, DISCLOSURE_FALLBACK));
 }
 
-/**
- * Open a `<details>` with a transition.
- *
- * @param {HTMLDetailsElement} details
- */
+/** @param {HTMLDetailsElement} details */
 export function openDisclosure(details) {
   if (details.dataset.state === 'open') return;
 
@@ -1184,11 +1035,7 @@ export function openDisclosure(details) {
   requestAnimationFrame(settleHeight);
 }
 
-/**
- * Close a `<details>`, waiting for the transition before removing `open`.
- *
- * @param {HTMLDetailsElement} details
- */
+/** @param {HTMLDetailsElement} details */
 export function closeDisclosure(details) {
   if (!details.open || details.dataset.state === 'closed') return;
 

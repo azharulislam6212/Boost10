@@ -1,9 +1,4 @@
-/**
- * `<free-shipping-bar>` — progress toward the free shipping threshold, and the
- * free gift reward that shares the same mechanic.
- *
- * @module @theme/free-shipping-bar
- */
+/** @module @theme/free-shipping-bar */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS } from '@theme/events';
@@ -13,7 +8,6 @@ import { clamp, formatMoney, themeString, announce } from '@theme/utilities';
 export class FreeShippingBar extends BaseComponent {
   static requiredRefs = ['message'];
 
-  /** Whether the threshold had already been met at the last render. */
   #unlocked = false;
 
   setup() {
@@ -43,7 +37,6 @@ export class FreeShippingBar extends BaseComponent {
     return clamp(this.subtotal / this.threshold, 0, 1);
   }
 
-  /** Redraw from the current cart. */
   render() {
     const { threshold } = this;
     this.hidden = threshold <= 0;

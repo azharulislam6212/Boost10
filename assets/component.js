@@ -1,15 +1,8 @@
-/**
- * `BaseComponent` is the class every interactive element in the theme extends.
- * It provides four things and nothing else:
- *
- * @module @theme/component
- */
+/** @module @theme/component */
 
 import { EDITOR_EVENTS } from '@theme/events';
 
 /**
- * Registers a custom element exactly once.
- *
  * @param {string} tagName Must contain a hyphen and carry no vendor prefix.
  * @param {CustomElementConstructor} ElementClass
  * @returns {CustomElementConstructor} The registered class, existing or new.
@@ -25,35 +18,15 @@ export function defineComponent(tagName, ElementClass) {
   return ElementClass;
 }
 
-/**
- * Base class for every autonomous custom element in this theme.
- *
- * @extends HTMLElement
- */
+/** @extends HTMLElement */
 export class BaseComponent extends HTMLElement {
-  /**
-   * Attributes that trigger `attributeChanged()`.
-   *
-   * @type {string[]}
-   */
+  /** @type {string[]} */
   static observedAttributes = [];
 
-  /**
-   * `data-ref` names that must be present. If any is missing the component
-   * logs once and disables itself rather than throwing on every interaction.
-   *
-   * @type {string[]}
-   */
+  /** @type {string[]} */
   static requiredRefs = [];
 
-  /**
-   * Whether this element stops a `[data-ref]` inside it from belonging to a
-   * component further up. True for anything that reads `this.refs`, which is
-   * almost everything — a `<product-form>` must not claim the refs of a
-   * `<quantity-selector>` nested in it.
-   *
-   * @type {boolean}
-   */
+  /** @type {boolean} */
   static refBoundary = true;
 
   /** @type {AbortController|null} */
@@ -62,14 +35,8 @@ export class BaseComponent extends HTMLElement {
   /** @type {boolean} */
   #connected = false;
 
-  /**
-   * Resolved `[data-ref]` descendants.
-   *
-   * @type {Record<string, HTMLElement|HTMLElement[]>}
-   */
+  /** @type {Record<string, HTMLElement|HTMLElement[]>} */
   refs = {};
-
-  /* ---------------------------------------------------------- lifecycle -- ---- */
 
   connectedCallback() {
     if (this.#connected) return;
@@ -112,21 +79,12 @@ export class BaseComponent extends HTMLElement {
     this.attributeChanged?.(name, oldValue, newValue);
   }
 
-  /* --------------------------------------------------------- listeners -- ---- */
-
-  /**
-   * The `AbortSignal` for this connection. Pass it to `fetch()` so in-flight
-   * requests are cancelled when the element leaves the DOM.
-   *
-   * @returns {AbortSignal|undefined}
-   */
+  /** @returns {AbortSignal|undefined} */
   get signal() {
     return this.#controller?.signal;
   }
 
   /**
-   * Adds a listener scoped to this element's lifetime.
-   *
    * @param {EventTarget} target
    * @param {string} type
    * @param {EventListenerOrEventListenerObject} handler
@@ -138,8 +96,6 @@ export class BaseComponent extends HTMLElement {
   }
 
   /**
-   * Convenience for delegating a listener on this element to descendants.
-   *
    * @param {string} type
    * @param {string} selector
    * @param {(event: Event, target: HTMLElement) => void} handler
@@ -157,11 +113,7 @@ export class BaseComponent extends HTMLElement {
     );
   }
 
-  /* ------------------------------------------------------------ events -- ---- */
-
   /**
-   * Dispatches a native `CustomEvent` from this element.
-   *
    * @param {string} type Use a constant from `@theme/events`, never a literal.
    * @param {Object} [detail={}] Plain, serialisable payload.
    * @param {Object} [options]
@@ -176,12 +128,7 @@ export class BaseComponent extends HTMLElement {
     return event;
   }
 
-  /* --------------------------------------------------------------- DOM -- ---- */
-
   /**
-   * Replaces this element's contents from server-rendered HTML while keeping
-   * focus, scroll position, open dialogs and in-progress input intact.
-   *
    * @param {string} html Full document HTML, usually a Section Rendering API response.
    * @param {string} [selector] Defaults to this element's own tag name.
    * @returns {Promise<boolean>} Whether a matching node was found and applied.
@@ -202,41 +149,22 @@ export class BaseComponent extends HTMLElement {
     return true;
   }
 
-  /**
-   * Re-resolves the `data-ref` map. Call this after any markup replacement that
-   * did not go through `updateFrom()`.
-   */
   refreshRefs() {
     this.refs = this.#collectRefs();
   }
 
-  /**
-   * Toggles a busy state that is both visual and announced.
-   *
-   * @param {boolean} isLoading
-   */
+  /** @param {boolean} isLoading */
   setLoading(isLoading) {
     this.toggleAttribute('data-loading', isLoading);
     this.setAttribute('aria-busy', String(isLoading));
   }
 
-  /**
-   * The id of the Shopify section this element belongs to, if any.
-   *
-   * @returns {string|null}
-   */
+  /** @returns {string|null} */
   get sectionId() {
     return this.closest('[data-section-id]')?.getAttribute('data-section-id') ?? null;
   }
 
-  /* --------------------------------------------------------------- refs -- ---- */
-
   /**
-   * A `[data-ref]` node belongs to this component only if no other ref-reading
-   * custom element sits between it and us. Without this check, a
-   * `<product-form>` would happily claim the refs of a nested
-   * `<quantity-selector>`.
-   *
    * @param {Element} node
    * @returns {boolean}
    */
@@ -302,13 +230,6 @@ export class BaseComponent extends HTMLElement {
     return true;
   }
 
-  /* ------------------------------------------------------ theme editor -- ---- */
-
-  /**
-   * Binds Shopify Editor listeners only for the hooks a subclass actually
-   * overrides. Attaching six document-level listeners per component instance
-   * would be measurable on a page with fifty product cards.
-   */
   #bindEditorHooks() {
     const proto = BaseComponent.prototype;
 

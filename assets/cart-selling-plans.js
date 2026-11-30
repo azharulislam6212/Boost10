@@ -1,9 +1,4 @@
-/**
- * `<cart-selling-plan-selector>` and `<cart-variant-selector>` — change a subscription's delivery frequency,
- * or switch a line between one-time and subscription, from inside the cart.
- *
- * @module @theme/cart-selling-plans
- */
+/** @module @theme/cart-selling-plans */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS } from '@theme/events';
@@ -13,7 +8,6 @@ import { announce, announceUrgent, themeString } from '@theme/utilities';
 export class CartSellingPlanSelector extends BaseComponent {
   static requiredRefs = ['select'];
 
-  /** The value the cart actually holds, used to revert a failed change. */
   #committed = '';
 
   setup() {
@@ -21,16 +15,12 @@ export class CartSellingPlanSelector extends BaseComponent {
     this.on(this.refs.select, 'change', this.#onChange);
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {string} The selling plan id currently in the cart, or '' for one-time. */
   get sellingPlanId() {
     return this.#committed;
   }
 
   /**
-   * Switch this line to a different plan.
-   *
    * @param {string|number|null} planId Empty or null for a one-time purchase.
    * @returns {Promise<void>}
    */
@@ -68,8 +58,6 @@ export class CartSellingPlanSelector extends BaseComponent {
     }
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   /** @param {Event} event */
   #onChange = (event) => {
     const value = /** @type {HTMLSelectElement} */ (event.target).value;
@@ -88,15 +76,9 @@ defineComponent('cart-selling-plan-selector', CartSellingPlanSelector);
 
 export default { CartSellingPlanSelector, CartVariantSelector };
 
-/* ==========================================================================
-   <cart-variant-selector>
-   ========================================================================== */
-
-/** Change a line's variant without leaving the cart. */
 export class CartVariantSelector extends BaseComponent {
   static requiredRefs = ['select'];
 
-  /** The value to fall back to when a swap fails. */
   #previous = '';
 
   setup() {

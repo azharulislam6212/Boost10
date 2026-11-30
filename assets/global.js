@@ -1,8 +1,4 @@
-/**
- * The theme's single entry point, loaded as a module on every page.
- *
- * @module @theme/global
- */
+/** @module @theme/global */
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS } from '@theme/events';
 import {
@@ -23,15 +19,7 @@ import '@theme/modules';
 import '@theme/motion-effect';
 import '@theme/scrollbar';
 
-/* ==========================================================================
-   Lazy module map
-   ========================================================================== */
-
-/**
- * Which module owns which custom elements.
- *
- * @type {Array<{ specifier: string, tags: string[] }>}
- */
+/** @type {Array<{ specifier: string, tags: string[] }>} */
 const LAZY_MODULES = [
   { specifier: '@theme/announcement-bar', tags: ['announcement-bar'] },
 
@@ -109,12 +97,9 @@ const LAZY_MODULES = [
   { specifier: '@theme/store-locator', tags: ['store-locator', 'store-map'] }
 ];
 
-/** Modules already requested, so a re-scan never fetches twice. */
 const requested = new Set();
 
 /**
- * Load every module whose elements are present and still undefined.
- *
  * @param {ParentNode} [root=document]
  * @returns {Promise<void>}
  */
@@ -140,28 +125,17 @@ export async function loadModulesFor(root = document) {
   await Promise.all(pending);
 }
 
-/* ==========================================================================
-   <sticky-header>
-   ========================================================================== */
-
-/** The site header. */
 export class StickyHeader extends BaseComponent {
   /** @type {number} */
   #lastScroll = 0;
 
-  /**
-   * The last value written to `data-pinned`, so the attribute is only touched
-   * when it changes. Re-writing it every frame would restart the drop-in
-   * animation sixty times a second and the header would never finish arriving.
-   *
-   * @type {boolean|null}
-   */
+  /** @type {boolean|null} */
   #pinned = null;
 
-  /** The last `data-scrolled` state written; null forces the next write. @type {boolean|null} */
+  /** @type {boolean|null} */
   #scrolled = null;
 
-  /** Scroll position past which the header pins; refreshed by `#measure()`. @type {number} */
+  /** @type {number} */
   #pinPoint = 0;
 
   /** @type {ResizeObserver|null} */
@@ -171,12 +145,6 @@ export class StickyHeader extends BaseComponent {
   #unsubscribe = null;
 
   setup() {
-    // Measured in the observer's callbacks, never here: they run in the
-    // browser's own rendering step, after layout and before paint, so reading
-    // heights there costs nothing. Measured during setup, the read forced a
-    // full layout of a page still being built (400ms+ on a slow CPU). The first
-    // callback arrives before the first paint of this frame, and then the
-    // scroll state is applied again with the real pin point.
     let first = true;
     this.#observer = new ResizeObserver(() => {
       this.#measure();
@@ -206,7 +174,6 @@ export class StickyHeader extends BaseComponent {
     this.on(document, EVENTS.SCROLL_RESTORED, () => this.#prime());
   }
 
-  /** Adopt the page's current scroll position without reacting to it as movement. */
   #prime() {
     this.setAttribute('data-priming', '');
 
@@ -226,9 +193,6 @@ export class StickyHeader extends BaseComponent {
     this.#unsubscribe = null;
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
-  /** Force the header back into view, for instance before scrolling to an anchor. */
   reveal() {
     this.removeAttribute('data-hidden');
   }
@@ -238,14 +202,7 @@ export class StickyHeader extends BaseComponent {
     return this.offsetHeight;
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   #measure() {
-    // Every read first, then every write. Each of these variables sits on
-    // <html>, so writing one invalidates the whole page's styles, and a read
-    // after it forced a full style and layout pass — three or four of them per
-    // measure on a long page. None of the variables changes a height read
-    // here, so reading first gives the same values.
     const height = this.offsetHeight;
     const announcement = document.querySelector('[data-announcement-bar]');
     const announcementHeight = announcement instanceof HTMLElement ? announcement.offsetHeight : null;
@@ -260,13 +217,7 @@ export class StickyHeader extends BaseComponent {
     setCssVar('--header-offset-above', `${above}px`);
   }
 
-  /**
-   * How far below the top of the viewport the header sits when nothing is
-   * pinned yet — the combined height of everything above it in the header
-   * group, which in a default theme is the announcement bar.
-   *
-   * @returns {number}
-   */
+  /** @returns {number} */
   #offsetAbove() {
     let offset = 0;
 
@@ -281,11 +232,7 @@ export class StickyHeader extends BaseComponent {
     return offset;
   }
 
-  /**
-   * How far down the header should pin.
-   *
-   * @returns {number}
-   */
+  /** @returns {number} */
   #stickyOffset() {
     let offset = 0;
 
@@ -355,11 +302,6 @@ export class StickyHeader extends BaseComponent {
 
 defineComponent('sticky-header', StickyHeader);
 
-/* ==========================================================================
-   <mega-menu>
-   ========================================================================== */
-
-/** A top-level navigation item with a panel. */
 export class MegaMenu extends BaseComponent {
   static requiredRefs = ['trigger', 'panel'];
 
@@ -407,8 +349,6 @@ export class MegaMenu extends BaseComponent {
     this.#cancelClose();
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
   /** @returns {boolean} */
   get isOpen() {
     return this.hasAttribute('data-open');
@@ -439,8 +379,6 @@ export class MegaMenu extends BaseComponent {
     }
   }
 
-  /* ---------------------------------------------------------- internals -- ---- */
-
   #scheduleClose() {
     this.#cancelClose();
     this.#closeTimer = window.setTimeout(() => this.close(), 180);
@@ -455,11 +393,6 @@ export class MegaMenu extends BaseComponent {
 
 defineComponent('mega-menu', MegaMenu);
 
-/* ==========================================================================
-   <mobile-navigation>
-   ========================================================================== */
-
-/** The nested menu inside the mobile navigation drawer. */
 export class MobileNavigation extends BaseComponent {
   /** @type {string[]} */
   #stack = [];
@@ -484,29 +417,18 @@ export class MobileNavigation extends BaseComponent {
     });
   }
 
-  /* --------------------------------------------------------- public API -- ---- */
-
-  /**
-   * Open a child panel.
-   *
-   * @param {string} id
-   */
+  /** @param {string} id */
   push(id) {
     if (!id) return;
     this.#stack.push(id);
     this.#applyState();
   }
 
-  /** Return to the parent panel. */
   pop() {
     this.#stack.pop();
     this.#applyState();
   }
 
-  /**
-   * Return to the root panel. Called when the drawer closes, so it reopens at
-   * the top rather than four levels deep.
-   */
   reset() {
     this.#stack = [];
     this.#applyState();
@@ -516,8 +438,6 @@ export class MobileNavigation extends BaseComponent {
   get depth() {
     return this.#stack.length;
   }
-
-  /* ---------------------------------------------------------- internals -- ---- */
 
   #applyState() {
     const active = this.#stack[this.#stack.length - 1] || null;
@@ -541,18 +461,8 @@ export class MobileNavigation extends BaseComponent {
 
 defineComponent('mobile-navigation', MobileNavigation);
 
-/* ==========================================================================
-   <responsive-image>
-   ========================================================================== */
-
-/** A wrapper around a plain `<img>` that fades the image in once it decodes. */
 export class ResponsiveImage extends BaseComponent {
-  /**
-   * `data-loaded` is watched because this element writes it and something else
-   * removes it.
-   *
-   * @type {string[]}
-   */
+  /** @type {string[]} */
   static observedAttributes = ['data-loaded'];
 
   setup() {
@@ -590,15 +500,9 @@ export class ResponsiveImage extends BaseComponent {
 
 defineComponent('responsive-image', ResponsiveImage);
 
-/* ==========================================================================
-   <cookie-banner>
-   ========================================================================== */
-
-/** A consent notice for regions that require one. */
 export class CookieBanner extends BaseComponent {
   static requiredRefs = ['accept'];
 
-  /** Storage key, namespaced by `storage`. */
   static KEY = 'cookie-consent';
 
   setup() {
@@ -626,12 +530,7 @@ export class CookieBanner extends BaseComponent {
     this.respond(null);
   }
 
-  /**
-   * Record the customer's choice and dismiss. Nothing is stored in the theme
-   * editor, or when `accepted` is null.
-   *
-   * @param {boolean | null} accepted
-   */
+  /** @param {boolean | null} accepted */
   respond(accepted) {
     if (accepted !== null && !isDesignMode()) storage.set(CookieBanner.KEY, accepted);
     this.removeAttribute('data-visible');
@@ -644,21 +543,12 @@ export class CookieBanner extends BaseComponent {
 
 defineComponent('cookie-banner', CookieBanner);
 
-/* ==========================================================================
-   Boot
-   ========================================================================== */
-
-/** Publish viewport measurements that CSS cannot compute on its own. */
 function publishViewport() {
   setCssVar('--viewport-height', `${window.innerHeight}px`);
   setCssVar('--scrollbar-width', `${window.innerWidth - document.documentElement.clientWidth}px`);
 }
 
-/**
- * Reset the mobile navigation when its drawer closes, so it reopens at the top.
- *
- * @param {CustomEvent} event
- */
+/** @param {CustomEvent} event */
 function onOverlayClose(event) {
   const overlay = event.target instanceof Element ? event.target : null;
   for (const nav of overlay?.querySelectorAll('mobile-nav, mobile-navigation') || []) {
@@ -666,13 +556,9 @@ function onOverlayClose(event) {
   }
 }
 
-/** Wire up everything that is not an element's own responsibility. */
 function boot() {
   document.documentElement.setAttribute('data-direction', isRTL() ? 'rtl' : 'ltr');
 
-  // First published from a ResizeObserver callback (after layout, before
-  // paint) instead of here, where reading clientWidth forced a full layout of
-  // the page while it was still being built.
   const firstViewport = new ResizeObserver(() => {
     firstViewport.disconnect();
     publishViewport();

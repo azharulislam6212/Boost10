@@ -1,17 +1,9 @@
-/**
- * `<product-form>` — the buy form.
- *
- * @module @theme/product-form
- */
+/** @module @theme/product-form */
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS } from '@theme/events';
 import { cart } from '@theme/cart-drawer';
 import { themeString, announceUrgent, labelTarget } from '@theme/utilities';
-
-/* ==========================================================================
-   <product-form>
-   ========================================================================== */
 
 export class ProductForm extends BaseComponent {
   static requiredRefs = ['form', 'submit'];
@@ -29,8 +21,6 @@ export class ProductForm extends BaseComponent {
 
     if (picker.currentVariant !== undefined) this.setVariant(picker.currentVariant);
   }
-
-  /* --------------------------------------------------------- public API -- ---- */
 
   /** @returns {HTMLElement|Document} */
   get root() {
@@ -52,11 +42,7 @@ export class ProductForm extends BaseComponent {
     return Number.isFinite(value) && value > 0 ? value : null;
   }
 
-  /**
-   * Reflect a variant in the form.
-   *
-   * @param {Object|null} variant
-   */
+  /** @param {Object|null} variant */
   setVariant(variant) {
     const input = this.refs.form.querySelector('[name="id"]');
     if (input instanceof HTMLInputElement) input.value = variant ? String(variant.id) : '';
@@ -106,14 +92,8 @@ export class ProductForm extends BaseComponent {
     input.value = sellingPlanId ? String(sellingPlanId) : '';
   }
 
-  /**
-   * Add the current selection to the cart.
-   *
-   * @returns {Promise<Object|null>}
-   */
+  /** @returns {Promise<Object|null>} */
   async submit() {
-    // No early return while a request is running: a second quick click is a
-    // second item, and the cart queues the requests in order.
     const id = this.variantId;
     if (!id) {
       this.#error(themeString('unavailable', ''));
@@ -159,10 +139,7 @@ export class ProductForm extends BaseComponent {
     }
   }
 
-  /** Add to cart requests still running. */
   #inFlight = 0;
-
-  /* ---------------------------------------------------------- internals -- ---- */
 
   /** @param {SubmitEvent} event */
   #onSubmit = (event) => {
