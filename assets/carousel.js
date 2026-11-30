@@ -84,6 +84,16 @@ const DEFAULTS = {
   drag: true,
 
   /**
+   * `false` snaps to slides. `true` lets the track glide on with momentum and
+   * stop anywhere; `{ sticky: true }` glides, then settles on a slide. Swiper's
+   * `freeMode`.
+   */
+  freeMode: false,
+
+  /** Horizontal wheel and trackpad swipes move a horizontal carousel. Swiper's `mousewheel`. */
+  mousewheel: true,
+
+  /**
    * Animate a slide in when it enters the viewport of the track, and reset it
    * again when it leaves. See the reveal section for what the component writes
    * and what the stylesheet does with it.
@@ -108,6 +118,29 @@ const SHORT_SWIPE_MS = 300;
 
 /** How hard the track resists being pulled past its ends. Swiper's `resistanceRatio`. */
 const RESISTANCE_RATIO = 0.85;
+
+/**
+ * Free mode: how long a flick glides, and the share of the release speed that
+ * turns into distance. Swiper's `freeMode.momentumRatio` (1000ms) with its
+ * velocity halved, so a flick at v px/ms travels v × 500px.
+ */
+const MOMENTUM_MS = 1000;
+
+/**
+ * Constant deceleration from the release speed to rest: a quadratic ease-out.
+ * Its starting slope is 2, which is exactly the release speed for a glide of
+ * v × duration / 2, so the track leaves the finger without a hitch.
+ */
+const MOMENTUM_EASING = 'cubic-bezier(0.33, 0.66, 0.66, 1)';
+
+/** Slower than this at release, in px/ms, and a free-mode drag just stops. Swiper's `minimumVelocity`. */
+const MIN_VELOCITY = 0.02;
+
+/** Only pointer samples this recent count towards the release speed, in ms. */
+const VELOCITY_WINDOW = 100;
+
+/** Wheel events further apart than this, in ms, start a new gesture. */
+const WHEEL_GESTURE_GAP = 150;
 
 /** A mouse press on these keeps its default, so form controls still focus and work. Swiper's `focusableElements`. */
 const KEEP_DEFAULT = 'input, select, option, textarea, button, video, label, [contenteditable]';
@@ -260,6 +293,15 @@ export class CarouselSlider extends BaseComponent {
   /** The same, for the track. */
   #trackBound = false;
 
+  /** True while a free-mode glide is still travelling. */
+  #gliding = false;
+
+  /** The last wheel event: when, and which way. @type {{ time: number, dir: number }} */
+  #wheel = { time: -Infinity, dir: 0 };
+
+  /** @type {number|undefined} */
+  #wheelTimer;
+
   /** True for one task after a drag, so the release does not also follow a link. */
   #suppressClick = false;
 
@@ -270,7 +312,10 @@ export class CarouselSlider extends BaseComponent {
     y: 0,
     start: 0,
     time: 0,
-    decided: false
+    decided: false,
+    stopped: false,
+    /** Recent track positions, for the release speed. @type {{ p: number, t: number }[]} */
+    samples: []
   };
 
   /* ---------------------------------------------------------- lifecycle -- ---- */
@@ -361,7 +406,9 @@ export class CarouselSlider extends BaseComponent {
       }
     }
 
-    this.#options = { ...DEFAULTS, ...authored };
+    // Theme settings sit between the defaults and what a section authored.
+    const theme = /** @type {any} */ (window).Theme?.carousel;
+    this.#options = { ...DEFAULTS, ...(theme && typeof theme === 'object' ? theme : {}), ...authored };
     return this.#options;
   }
 
@@ -844,6 +891,17 @@ export class CarouselSlider extends BaseComponent {
   }
 
   /**
+   * Free mode, resolved: null when the carousel snaps to slides.
+   *
+   * @returns {{ sticky: boolean }|null}
+   */
+  get #freeMode() {
+    const free = this.options.freeMode;
+    if (!free) return null;
+    return { sticky: typeof free === 'object' && Boolean(free.sticky) };
+  }
+
+  /**
    * An option at the current breakpoint, falling back through tablet to the
    * base value — the same cascade `data-options` breakpoints already describe.
    *
@@ -882,6 +940,11 @@ export class CarouselSlider extends BaseComponent {
       target = bound(target, 0, this.#lastIndex);
     }
 
+    // An arrow, dot or key takes over from a glide; the transition carries on
+    // from where the glide has the track.
+    this.#gliding = false;
+    clearTimeout(this.#wheelTimer);
+
     const changed = target !== this.#index || !this.#ready;
     this.#index = target;
 
@@ -915,16 +978,19 @@ export class CarouselSlider extends BaseComponent {
    * @param {number} position Unsigned distance from the first slide.
    * @param {Object} [options]
    * @param {boolean} [options.instant]
+   * @param {number} [options.duration] Overrides the speed, in ms. A glide uses it.
+   * @param {string} [options.easing] Overrides the stylesheet's easing. A glide uses it.
    */
-  #translate(position, { instant = false } = {}) {
+  #translate(position, { instant = false, duration, easing = '' } = {}) {
     const track = this.track;
-    const speed = instant || prefersReducedMotion() ? 0 : Number(this.options.speed) || 0;
+    const speed = instant || prefersReducedMotion() ? 0 : (duration ?? (Number(this.options.speed) || 0));
 
     const sign = this.direction === 'horizontal' && isRTL() ? 1 : -1;
     const value = sign * position;
 
     this.#position = position;
     track.style.transitionDuration = `${speed}ms`;
+    track.style.transitionTimingFunction = easing;
     track.style.transform =
       this.direction === 'vertical' ? `translate3d(0, ${value}px, 0)` : `translate3d(${value}px, 0, 0)`;
   }
@@ -970,8 +1036,11 @@ export class CarouselSlider extends BaseComponent {
     else if (index >= this.#clones + total) index -= total;
     else return;
 
+    // Moved by one whole set, not to the slide's resting place: a free-mode
+    // track that stopped between two slides stays exactly where it is.
+    const shift = index > this.#index ? this.#loopSpan : -this.#loopSpan;
     this.#index = index;
-    this.#translate(this.#positionFor(index), { instant: true });
+    this.#translate(this.#position + shift, { instant: true });
 
     this.#markActive();
 
@@ -1242,7 +1311,7 @@ export class CarouselSlider extends BaseComponent {
    * @param {number} [margin] Extra distance either side that counts as in view.
    * @returns {Set<number>} Indices into `#real`.
    */
-  #inView(from = this.#positionFor(this.#index), margin = 0) {
+  #inView(from = this.#freeMode ? this.#position : this.#positionFor(this.#index), margin = 0) {
     const visible = new Set();
 
     const origin = from - margin;
@@ -1375,7 +1444,10 @@ export class CarouselSlider extends BaseComponent {
     }
 
     if (this.options.drag !== false) {
-      this.on(track, 'pointerdown', (event) => this.#onPointerDown(/** @type {PointerEvent} */ (event)));
+      // On the carousel, not the track: a press on a loop clone (inert, so it
+      // is never the target) or on the gap between slides lands on the
+      // carousel itself, and the track never heard it.
+      this.on(this, 'pointerdown', (event) => this.#onPointerDown(/** @type {PointerEvent} */ (event)));
       // On the window, like Swiper's document listeners: a pointer that leaves
       // the track before the drag is decided still moves it, and still lets go.
       this.on(window, 'pointermove', (event) => this.#onPointerMove(/** @type {PointerEvent} */ (event)));
@@ -1395,8 +1467,20 @@ export class CarouselSlider extends BaseComponent {
       );
     }
 
+    // Horizontal only: a vertical carousel that took the wheel would trap the
+    // page's own scrolling.
+    if (this.options.mousewheel !== false && this.direction === 'horizontal') {
+      // The smooth scroller leaves horizontal gestures over the track to us.
+      this.setAttribute('data-lenis-prevent-horizontal', '');
+      this.on(this, 'wheel', (event) => this.#onWheel(/** @type {WheelEvent} */ (event)), { passive: false });
+    }
+
     this.on(track, 'transitionend', (event) => {
       if (event.target !== track || /** @type {TransitionEvent} */ (event).propertyName !== 'transform') return;
+      if (this.#gliding) {
+        this.#gliding = false;
+        clearTimeout(this.#settleTimer);
+      }
       this.#wrap();
     });
   }
@@ -1489,11 +1573,21 @@ export class CarouselSlider extends BaseComponent {
   /** @param {PointerEvent} event */
   #onPointerDown(event) {
     if (!event.isPrimary || event.button !== 0 || !this.running || this.hasAttribute('data-locked')) return;
+    if (!this.#overTrack(event)) return;
 
     // A mouse press would otherwise start a text selection or an image drag
     // the moment it moves. Swiper's `touchStartPreventDefault`.
     const target = /** @type {Element|null} */ (event.target);
     if (event.pointerType === 'mouse' && !target?.closest?.(KEEP_DEFAULT)) event.preventDefault();
+
+    let stopped = false;
+    if (this.#gliding) {
+      // A press during a glide catches the track where it is drawn.
+      this.#gliding = false;
+      clearTimeout(this.#settleTimer);
+      this.#translate(this.#liveTranslate(), { instant: true });
+      stopped = true;
+    }
 
     this.#pointer = {
       id: event.pointerId,
@@ -1501,8 +1595,31 @@ export class CarouselSlider extends BaseComponent {
       y: event.clientY,
       start: this.#position,
       time: event.timeStamp,
-      decided: false
+      decided: false,
+      stopped,
+      samples: []
     };
+  }
+
+  /**
+   * Whether an event belongs to the slides: inside the track, or on the
+   * carousel itself within the track's height, which is where a press on an
+   * inert loop clone or a gap between slides ends up. Arrows, dots and
+   * anything else inside the carousel are left alone.
+   *
+   * @param {MouseEvent} event
+   * @returns {boolean}
+   */
+  #overTrack(event) {
+    const target = /** @type {Node|null} */ (event.target);
+    const track = this.track;
+    if (track.contains(target)) return true;
+    if (target !== this) return false;
+
+    const box = track.getBoundingClientRect();
+    return this.direction === 'vertical'
+      ? event.clientX >= box.left && event.clientX <= box.right
+      : event.clientY >= box.top && event.clientY <= box.bottom;
   }
 
   /**
@@ -1540,12 +1657,29 @@ export class CarouselSlider extends BaseComponent {
    * @returns {number} The position, moved by whole sets if it had to be.
    */
   #loopFix(position) {
-    if (!this.#looping) return position;
+    const shift = this.#loopShift(position);
+    if (!shift) return position;
+
+    this.#pointer.start += shift;
+    for (const sample of this.#pointer.samples) sample.p += shift;
+
+    return position + shift;
+  }
+
+  /**
+   * How far, in whole sets, a looping track at this position has to move to
+   * keep clones on both sides of it. Moves the index with it.
+   *
+   * @param {number} position
+   * @returns {number} The shift in px, 0 when none is needed.
+   */
+  #loopShift(position) {
+    if (!this.#looping) return 0;
 
     const span = this.#loopSpan;
     const total = this.#real.length;
     const unit = span / total;
-    if (!(span > 0)) return position;
+    if (!(span > 0)) return 0;
 
     let shift = 0;
     if (position < unit) shift = span;
@@ -1553,13 +1687,9 @@ export class CarouselSlider extends BaseComponent {
     else if (this.#index < this.#clones) shift = span;
     else if (this.#index >= this.#clones + total) shift = -span;
 
-    if (!shift) return position;
+    if (shift) this.#index = bound(this.#index + (shift > 0 ? total : -total), 0, this.#slides.length - 1);
 
-    const step = shift > 0 ? total : -total;
-    this.#index = bound(this.#index + step, 0, this.#slides.length - 1);
-    this.#pointer.start += shift;
-
-    return position + shift;
+    return shift;
   }
 
   /** @param {PointerEvent} event */
@@ -1601,6 +1731,13 @@ export class CarouselSlider extends BaseComponent {
     const sign = !vertical && isRTL() ? -1 : 1;
     let position = pointer.start - along * sign;
 
+    // Where the finger has the track, before any edge resistance, for the
+    // release speed. Only the last few frames matter.
+    pointer.samples.push({ p: position, t: event.timeStamp });
+    while (pointer.samples.length > 2 && event.timeStamp - pointer.samples[0].t > VELOCITY_WINDOW) {
+      pointer.samples.shift();
+    }
+
     if (this.#looping) {
       const fixed = this.#loopFix(position);
       if (fixed !== position) this.#revealAhead(fixed);
@@ -1622,7 +1759,17 @@ export class CarouselSlider extends BaseComponent {
     if (pointer.id === null || event.pointerId !== pointer.id) return;
 
     pointer.id = null;
-    if (!pointer.decided) return;
+    if (!pointer.decided) {
+      // A tap that caught a glide only stops it; it does not also click.
+      if (pointer.stopped) {
+        this.#suppressClick = true;
+        setTimeout(() => {
+          this.#suppressClick = false;
+        }, 0);
+        this.#rest();
+      }
+      return;
+    }
 
     this.#dragging = false;
     this.track.classList.remove('is-dragging');
@@ -1632,6 +1779,11 @@ export class CarouselSlider extends BaseComponent {
     setTimeout(() => {
       this.#suppressClick = false;
     }, 0);
+
+    if (this.#freeMode) {
+      this.#releaseFree(event, pointer);
+      return;
+    }
 
     const position = this.#position;
     const travelled = position - pointer.start;
@@ -1664,6 +1816,183 @@ export class CarouselSlider extends BaseComponent {
     }
 
     this.#goTo(target);
+  }
+
+  /* --------------------------------------------------------- free mode -- ---- */
+
+  /**
+   * Swiper's `freeMode.onTouchEnd`: the track glides on at the speed it was
+   * let go at and slows to a stop, short of the ends.
+   *
+   * @param {PointerEvent} event
+   * @param {typeof this.#pointer} pointer
+   */
+  #releaseFree(event, pointer) {
+    const free = /** @type {{ sticky: boolean }} */ (this.#freeMode);
+    const position = this.#position;
+
+    // Pulled past an end: spring back to it.
+    if (!this.#looping && (position < 0 || position > this.#limit)) {
+      this.#goTo(position < 0 ? 0 : this.#lastIndex);
+      return;
+    }
+
+    let velocity = 0;
+    const samples = pointer.samples;
+    const last = samples[samples.length - 1];
+    if (event.type !== 'pointercancel' && last && event.timeStamp - last.t < VELOCITY_WINDOW) {
+      const first = samples[0];
+      const elapsed = last.t - first.t;
+      if (elapsed > 0) velocity = (last.p - first.p) / elapsed;
+    }
+    if (Math.abs(velocity) < MIN_VELOCITY) velocity = 0;
+
+    let target = position + (velocity * MOMENTUM_MS) / 2;
+    let duration = MOMENTUM_MS;
+
+    // The ends, or the far side of the clones when looping: the glide stops
+    // there, still slowing evenly, rather than hitting a wall.
+    const clamped = bound(target, 0, this.#limit);
+    if (clamped !== target) {
+      target = clamped;
+      duration = velocity ? Math.abs((2 * (target - position)) / velocity) : 0;
+    }
+
+    if (free.sticky) {
+      const snapped = this.#positionFor(this.#nearest(target));
+      if (velocity) {
+        duration = bound(Math.abs((2 * (snapped - position)) / velocity), 300, MOMENTUM_MS);
+        this.#glide(snapped, duration);
+      } else {
+        this.#goTo(this.#nearest(position));
+      }
+      return;
+    }
+
+    if (!velocity || duration < 16) {
+      this.#rest();
+      return;
+    }
+
+    this.#glide(target, duration);
+  }
+
+  /**
+   * Sends the track to a free position over a given time, decelerating.
+   *
+   * @param {number} target
+   * @param {number} duration In ms.
+   */
+  #glide(target, duration) {
+    const index = this.#nearest(target);
+    const changed = index !== this.#index;
+    this.#index = index;
+
+    this.#gliding = duration > 0 && !prefersReducedMotion();
+    this.#translate(target, { duration, easing: MOMENTUM_EASING });
+    this.#revealAhead(target);
+    this.#update({ changed });
+
+    clearTimeout(this.#settleTimer);
+    this.#settleTimer = setTimeout(() => {
+      this.#gliding = false;
+      this.#wrap();
+    }, (this.#gliding ? duration : 0) + 50);
+  }
+
+  /** A free track stopped where it is: index, controls and loop seam caught up. */
+  #rest() {
+    const index = this.#nearest(this.#position);
+    const changed = index !== this.#index;
+    this.#index = index;
+    this.#update({ changed });
+    this.#wrap();
+  }
+
+  /* ---------------------------------------------------------- mousewheel -- ---- */
+
+  /**
+   * Swiper's `mousewheel`, with `forceToAxis` and `releaseOnEdges`: only a
+   * mostly horizontal wheel or trackpad swipe moves the carousel, so the page
+   * still scrolls under a vertical one, and a fresh swipe past the last slide
+   * is left to the browser.
+   *
+   * @param {WheelEvent} event
+   */
+  #onWheel(event) {
+    if (!this.running || this.hasAttribute('data-locked') || event.ctrlKey) return;
+    if (!this.#overTrack(event)) return;
+
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? this.#viewport : 1;
+    let delta = event.deltaX * unit;
+    if (Math.abs(delta) <= Math.abs(event.deltaY * unit)) return;
+    if (isRTL()) delta = -delta;
+
+    const dir = delta > 0 ? 1 : -1;
+    const fresh = event.timeStamp - this.#wheel.time > WHEEL_GESTURE_GAP || dir !== this.#wheel.dir;
+    this.#wheel = { time: event.timeStamp, dir };
+
+    if (this.#freeMode) {
+      this.#wheelFree(event, delta, fresh);
+      return;
+    }
+
+    const ends = !this.#looping && !this.#rewinding;
+    const atEdge = dir > 0 ? this.#pageIndex >= this.#pageCount - 1 : this.#pageIndex <= 0;
+    if (fresh && ends && atEdge) return;
+
+    event.preventDefault();
+
+    // One slide per swipe: the trackpad's own momentum keeps sending events,
+    // and those belong to the swipe that already moved it.
+    if (!fresh || Math.abs(delta) < 2) return;
+    if (dir > 0) this.next();
+    else this.previous();
+  }
+
+  /**
+   * In free mode the wheel moves the track by its own distance, like a native
+   * scroller, and a sticky track settles on a slide once the wheel stops.
+   *
+   * @param {WheelEvent} event
+   * @param {number} delta
+   * @param {boolean} fresh
+   */
+  #wheelFree(event, delta, fresh) {
+    let position = this.#position;
+    if (this.#gliding) {
+      this.#gliding = false;
+      clearTimeout(this.#settleTimer);
+      position = this.#liveTranslate();
+    }
+
+    let next = position + delta;
+
+    if (this.#looping) {
+      const shift = this.#loopShift(next);
+      next += shift;
+    } else {
+      const outward = (delta < 0 && position <= 0) || (delta > 0 && position >= this.#limit);
+      if (outward && fresh) return;
+      next = bound(next, 0, this.#limit);
+    }
+
+    event.preventDefault();
+    this.#onInteract();
+
+    this.#translate(next, { instant: true });
+    this.#revealAhead(next);
+
+    const index = this.#nearest(next);
+    const changed = index !== this.#index;
+    this.#index = index;
+    this.#update({ changed });
+
+    clearTimeout(this.#wheelTimer);
+    this.#wheelTimer = setTimeout(() => {
+      if (this.#freeMode?.sticky) this.#goTo(this.#nearest(this.#position));
+      else this.#wrap();
+    }, WHEEL_GESTURE_GAP);
   }
 
   /* ---------------------------------------------------------- autoplay -- ---- */

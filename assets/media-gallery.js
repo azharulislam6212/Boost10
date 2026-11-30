@@ -286,13 +286,19 @@ export class MediaThumbnails extends BaseComponent {
     return Array.from(this.querySelectorAll('[data-thumbnail]'));
   }
 
+  /** False until the first `setActive`, which places the strip without animating. */
+  #placed = false;
+
   /**
-   * Mark a thumbnail as current and scroll it into view.
+   * Mark a thumbnail as current and bring it to the middle of the strip, the
+   * way Swiper's thumbs follow the main slider. Only the strip scrolls:
+   * `scrollIntoView` also moved the page, under the smooth scroller's feet.
    *
    * @param {string|null} mediaId
    */
   setActive(mediaId) {
     const id = mediaId === null ? null : String(mediaId);
+    /** @type {HTMLElement|null} */
     let active = null;
 
     for (const thumb of this.thumbnails) {
@@ -302,7 +308,23 @@ export class MediaThumbnails extends BaseComponent {
       if (current) active = thumb;
     }
 
-    active?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (!active) return;
+
+    const behavior = this.#placed && !prefersReducedMotion() ? 'smooth' : 'auto';
+    this.#placed = true;
+
+    // The strip runs down the side of the gallery or along its foot: centre
+    // the thumbnail on whichever axis actually scrolls.
+    const box = this.getBoundingClientRect();
+    const thumb = active.getBoundingClientRect();
+
+    if (this.scrollHeight > this.clientHeight + 1) {
+      const top = this.scrollTop + thumb.top - box.top - (this.clientHeight - thumb.height) / 2;
+      this.scrollTo({ top, behavior });
+    } else if (this.scrollWidth > this.clientWidth + 1) {
+      const left = this.scrollLeft + thumb.left - box.left - (this.clientWidth - thumb.width) / 2;
+      this.scrollTo({ left, behavior });
+    }
   }
 }
 
