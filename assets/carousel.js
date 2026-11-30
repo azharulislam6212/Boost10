@@ -97,8 +97,20 @@ const DEFAULTS = {
 /** Pixels of pointer travel before a press becomes a drag. Swiper's `threshold`. */
 const DRAG_THRESHOLD = 5;
 
-/** Fraction of a slide that counts as a deliberate swipe. Swiper's `longSwipesRatio`. */
-const LONG_SWIPE_RATIO = 0.25;
+/**
+ * Share of the way to the next stopping place a slow drag has to cover before
+ * the release carries on to it. Swiper's `longSwipesRatio`.
+ */
+const LONG_SWIPE_RATIO = 0.5;
+
+/** A release this soon after the press is a flick: it moves on whatever the distance. Swiper's `longSwipesMs`. */
+const SHORT_SWIPE_MS = 300;
+
+/** How hard the track resists being pulled past its ends. Swiper's `resistanceRatio`. */
+const RESISTANCE_RATIO = 0.85;
+
+/** A mouse press on these keeps its default, so form controls still focus and work. Swiper's `focusableElements`. */
+const KEEP_DEFAULT = 'input, select, option, textarea, button, video, label, [contenteditable]';
 
 /** Tolerance in px for "this position is the end". Sub-pixel layout, mostly. */
 const EPSILON = 1;
@@ -257,9 +269,7 @@ export class CarouselSlider extends BaseComponent {
     x: 0,
     y: 0,
     start: 0,
-    last: 0,
     time: 0,
-    velocity: 0,
     decided: false
   };
 
@@ -1366,9 +1376,11 @@ export class CarouselSlider extends BaseComponent {
 
     if (this.options.drag !== false) {
       this.on(track, 'pointerdown', (event) => this.#onPointerDown(/** @type {PointerEvent} */ (event)));
-      this.on(track, 'pointermove', (event) => this.#onPointerMove(/** @type {PointerEvent} */ (event)));
-      this.on(track, 'pointerup', (event) => this.#onPointerEnd(/** @type {PointerEvent} */ (event)));
-      this.on(track, 'pointercancel', (event) => this.#onPointerEnd(/** @type {PointerEvent} */ (event)));
+      // On the window, like Swiper's document listeners: a pointer that leaves
+      // the track before the drag is decided still moves it, and still lets go.
+      this.on(window, 'pointermove', (event) => this.#onPointerMove(/** @type {PointerEvent} */ (event)));
+      this.on(window, 'pointerup', (event) => this.#onPointerEnd(/** @type {PointerEvent} */ (event)));
+      this.on(window, 'pointercancel', (event) => this.#onPointerEnd(/** @type {PointerEvent} */ (event)));
       this.on(track, 'dragstart', (event) => event.preventDefault());
 
       this.on(
@@ -1476,18 +1488,78 @@ export class CarouselSlider extends BaseComponent {
 
   /** @param {PointerEvent} event */
   #onPointerDown(event) {
-    if (event.button !== 0 || !this.running || this.hasAttribute('data-locked')) return;
+    if (!event.isPrimary || event.button !== 0 || !this.running || this.hasAttribute('data-locked')) return;
+
+    // A mouse press would otherwise start a text selection or an image drag
+    // the moment it moves. Swiper's `touchStartPreventDefault`.
+    const target = /** @type {Element|null} */ (event.target);
+    if (event.pointerType === 'mouse' && !target?.closest?.(KEEP_DEFAULT)) event.preventDefault();
 
     this.#pointer = {
       id: event.pointerId,
       x: event.clientX,
       y: event.clientY,
       start: this.#position,
-      last: this.direction === 'vertical' ? event.clientY : event.clientX,
       time: event.timeStamp,
-      velocity: 0,
       decided: false
     };
+  }
+
+  /**
+   * Where the track is drawn right now, which mid-transition is not where it is
+   * heading. Swiper's `getTranslate()`.
+   *
+   * @returns {number} Unsigned, like `#position`.
+   */
+  #liveTranslate() {
+    const transform = getComputedStyle(this.track).transform;
+    if (!transform || transform === 'none') return this.#position;
+
+    const matrix = new DOMMatrixReadOnly(transform);
+    const value = this.direction === 'vertical' ? matrix.m42 : matrix.m41;
+    const sign = this.direction === 'horizontal' && isRTL() ? 1 : -1;
+
+    return value * sign;
+  }
+
+  /**
+   * Distance the loop repeats over: one full set of authored slides.
+   *
+   * @returns {number}
+   */
+  get #loopSpan() {
+    const total = this.#real.length;
+    return (this.#positions[this.#clones + total] ?? 0) - (this.#positions[this.#clones] ?? 0);
+  }
+
+  /**
+   * Keeps a looping drag on the copy of the slide set that has clones on both
+   * sides of it, so the finger never reaches an end. Swiper's `loopFix`.
+   *
+   * @param {number} position
+   * @returns {number} The position, moved by whole sets if it had to be.
+   */
+  #loopFix(position) {
+    if (!this.#looping) return position;
+
+    const span = this.#loopSpan;
+    const total = this.#real.length;
+    const unit = span / total;
+    if (!(span > 0)) return position;
+
+    let shift = 0;
+    if (position < unit) shift = span;
+    else if (position > this.#limit - unit) shift = -span;
+    else if (this.#index < this.#clones) shift = span;
+    else if (this.#index >= this.#clones + total) shift = -span;
+
+    if (!shift) return position;
+
+    const step = shift > 0 ? total : -total;
+    this.#index = bound(this.#index + step, 0, this.#slides.length - 1);
+    this.#pointer.start += shift;
+
+    return position + shift;
   }
 
   /** @param {PointerEvent} event */
@@ -1495,11 +1567,9 @@ export class CarouselSlider extends BaseComponent {
     const pointer = this.#pointer;
     if (pointer.id === null || event.pointerId !== pointer.id) return;
 
-    const dx = event.clientX - pointer.x;
-    const dy = event.clientY - pointer.y;
     const vertical = this.direction === 'vertical';
-    const along = vertical ? dy : dx;
-    const across = vertical ? dx : dy;
+    const along = vertical ? event.clientY - pointer.y : event.clientX - pointer.x;
+    const across = vertical ? event.clientX - pointer.x : event.clientY - pointer.y;
 
     if (!pointer.decided) {
       if (Math.abs(along) < DRAG_THRESHOLD && Math.abs(across) < DRAG_THRESHOLD) return;
@@ -1512,31 +1582,38 @@ export class CarouselSlider extends BaseComponent {
       pointer.decided = true;
       this.#dragging = true;
       this.#onInteract();
-      this.track.setPointerCapture(event.pointerId);
+      clearTimeout(this.#settleTimer);
+      this.track.setPointerCapture?.(event.pointerId);
       this.track.classList.add('is-dragging');
 
+      // Catch the track where it is drawn, mid-transition included, and count
+      // the drag from here: no jump by the threshold, no jump to the target.
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      pointer.start = this.#liveTranslate();
+      pointer.start = this.#loopFix(pointer.start);
+      this.#translate(pointer.start, { instant: true });
+
       this.#revealAhead(pointer.start);
+      return;
     }
 
     const sign = !vertical && isRTL() ? -1 : 1;
     let position = pointer.start - along * sign;
 
-    if (!this.#looping) {
-      if (position < 0) position *= 0.15;
-      else if (position > this.#limit) position = this.#limit + (position - this.#limit) * 0.15;
+    if (this.#looping) {
+      const fixed = this.#loopFix(position);
+      if (fixed !== position) this.#revealAhead(fixed);
+      position = fixed;
+    } else if (position < 0) {
+      position = 1 - (1 - position) ** RESISTANCE_RATIO;
+    } else if (position > this.#limit) {
+      position = this.#limit - 1 + (position - this.#limit + 1) ** RESISTANCE_RATIO;
     }
 
     this.#translate(position, { instant: true });
 
     if (Math.abs(position - this.#reach) > (this.#sizes[this.#index] ?? 0) / 2) this.#revealAhead(position);
-
-    const current = vertical ? event.clientY : event.clientX;
-    const elapsed = event.timeStamp - pointer.time;
-    if (elapsed > 0) {
-      pointer.velocity = (current - pointer.last) / elapsed;
-      pointer.last = current;
-      pointer.time = event.timeStamp;
-    }
   }
 
   /** @param {PointerEvent} event */
@@ -1556,17 +1633,34 @@ export class CarouselSlider extends BaseComponent {
       this.#suppressClick = false;
     }, 0);
 
-    const vertical = this.direction === 'vertical';
-    const sign = !vertical && isRTL() ? -1 : 1;
-    const velocity = pointer.velocity * sign;
-    const travelled = this.#position - pointer.start;
+    const position = this.#position;
+    const travelled = position - pointer.start;
 
-    let target = this.#nearest(this.#position);
+    if (event.type === 'pointercancel' || Math.abs(travelled) < EPSILON) {
+      this.#goTo(this.#nearest(position));
+      return;
+    }
 
-    if (target === this.#index && travelled !== 0) {
-      const slideSize = this.#sizes[this.#index] ?? 0;
-      const decisive = Math.abs(travelled) > slideSize * LONG_SWIPE_RATIO || Math.abs(velocity) > 0.3;
-      if (decisive) target = this.#index + Math.sign(travelled) * this.#group;
+    // Swiper's release: find the stopping place the track has just passed,
+    // then how far it is towards the next one.
+    const last = this.#looping ? this.#slides.length - 1 : this.#lastIndex;
+    let stop = 0;
+    for (let index = 0; index <= last; index += 1) {
+      if (this.#positionFor(index) <= position + EPSILON) stop = index;
+    }
+
+    const next = Math.min(stop + this.#group, last);
+    const gap = this.#positionFor(next) - this.#positionFor(stop);
+    const ratio = gap > 0 ? (position - this.#positionFor(stop)) / gap : 0;
+    const forward = travelled > 0;
+
+    let target;
+    if (event.timeStamp - pointer.time < SHORT_SWIPE_MS) {
+      target = forward ? next : stop;
+    } else if (forward) {
+      target = ratio >= LONG_SWIPE_RATIO ? next : stop;
+    } else {
+      target = ratio > 1 - LONG_SWIPE_RATIO ? next : stop;
     }
 
     this.#goTo(target);

@@ -17,11 +17,11 @@ const LOOP_MINIMUM = (VISIBLE + 1) * 2 + 1;
 /** Pixels of travel before a press becomes a drag. Swiper's `threshold`. */
 const DRAG_THRESHOLD = 6;
 
-/** Share of one step that counts as a deliberate swipe. */
-const SWIPE_RATIO = 0.18;
+/** Share of one step a slow drag has to cover to move on. Swiper's `longSwipesRatio`. */
+const LONG_SWIPE_RATIO = 0.5;
 
-/** Pointer speed, in px per ms, that counts as a flick whatever the distance. */
-const FLICK_SPEED = 0.35;
+/** A release this soon after the press is a flick: it moves on whatever the distance. Swiper's `longSwipesMs`. */
+const SHORT_SWIPE_MS = 300;
 
 /** How far past the first or last slide a drag may pull, as a share of the excess. */
 const RESISTANCE = 0.3;
@@ -49,7 +49,7 @@ export class ShoppableVideo extends BaseComponent {
   /** Set by a drag, so the click that ends it does not also pick a slide. */
   #suppressClick = false;
 
-  /** @type {{ id: number, x: number, y: number, decided: boolean, progress: number, last: number, time: number, velocity: number, table: SlideTable|null }|null} */
+  /** @type {{ id: number, x: number, y: number, decided: boolean, progress: number, time: number, table: SlideTable|null }|null} */
   #pointer = null;
 
   /** @type {IntersectionObserver|null} */
@@ -430,15 +430,17 @@ export class ShoppableVideo extends BaseComponent {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (/** @type {Element} */ (event.target).closest('[data-video-toggle]')) return;
 
+    // No text selection or image drag from a mouse press. Swiper's `touchStartPreventDefault`.
+    const keep = (/** @type {Element} */ (event.target)).closest('input, select, option, textarea, button, video, label, [contenteditable]');
+    if (event.pointerType === 'mouse' && !keep) event.preventDefault();
+
     this.#pointer = {
       id: event.pointerId,
       x: event.clientX,
       y: event.clientY,
       decided: false,
       progress: 0,
-      last: event.clientX,
       time: event.timeStamp,
-      velocity: 0,
       table: null
     };
   }
@@ -448,7 +450,7 @@ export class ShoppableVideo extends BaseComponent {
     const pointer = this.#pointer;
     if (!pointer || pointer.id !== event.pointerId) return;
 
-    const dx = event.clientX - pointer.x;
+    let dx = event.clientX - pointer.x;
     const dy = event.clientY - pointer.y;
 
     if (!pointer.decided) {
@@ -464,6 +466,10 @@ export class ShoppableVideo extends BaseComponent {
       this.#stopAutoplay();
       this.refs.stage.setPointerCapture?.(event.pointerId);
       this.setAttribute('data-dragging', '');
+
+      // Count the drag from here, so passing the threshold does not jump.
+      pointer.x = event.clientX;
+      dx = 0;
     }
 
     const table = /** @type {SlideTable} */ (pointer.table);
@@ -484,12 +490,6 @@ export class ShoppableVideo extends BaseComponent {
       this.#place(slide, this.#distance(index, this.#index) - progress, table);
     });
 
-    const elapsed = event.timeStamp - pointer.time;
-    if (elapsed > 0) {
-      pointer.velocity = ((event.clientX - pointer.last) * towards) / elapsed;
-      pointer.last = event.clientX;
-      pointer.time = event.timeStamp;
-    }
   }
 
   /** @param {PointerEvent} event */
@@ -507,11 +507,14 @@ export class ShoppableVideo extends BaseComponent {
       this.#suppressClick = false;
     }, 0);
 
-    let steps = Math.round(pointer.progress);
-    if (steps === 0) {
-      const decisive = Math.abs(pointer.progress) > SWIPE_RATIO || Math.abs(pointer.velocity) > FLICK_SPEED;
-      if (decisive) steps = Math.sign(pointer.progress || pointer.velocity);
-    }
+    // Swiper's release: the step just passed, then how far towards the next.
+    const progress = pointer.progress;
+    const stop = Math.floor(progress);
+    const ratio = progress - stop;
+    let steps;
+    if (progress === 0) steps = 0;
+    else if (event.timeStamp - pointer.time < SHORT_SWIPE_MS) steps = progress > 0 ? stop + 1 : stop;
+    else steps = ratio >= LONG_SWIPE_RATIO ? stop + 1 : stop;
 
     this.removeAttribute('data-dragging');
     this.go(this.#index + steps);
