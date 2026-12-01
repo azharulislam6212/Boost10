@@ -939,34 +939,6 @@ export function panelOf(details) {
   return details.querySelector(':scope > [data-nav-panel], :scope > [data-mobile-panel]');
 }
 
-/**
- * @param {HTMLElement|null} panel
- * @param {'open'|'close'} direction
- */
-export function measurePanel(panel, direction) {
-  if (!panel || !panel.hasAttribute('data-mobile-panel')) return;
-
-  if (direction === 'close') {
-    panel.style.blockSize = `${panel.scrollHeight}px`;
-    void panel.offsetHeight;
-    panel.style.blockSize = '0px';
-    return;
-  }
-
-  panel.style.blockSize = '0px';
-  void panel.offsetHeight;
-  panel.style.blockSize = `${panel.scrollHeight}px`;
-
-  panel.addEventListener(
-    'transitionend',
-    (event) => {
-      if (event.propertyName !== 'block-size' && event.propertyName !== 'height') return;
-      panel.style.blockSize = 'auto';
-    },
-    { once: true }
-  );
-}
-
 /** @param {HTMLDetailsElement} details */
 export function settleDisclosure(details) {
   if (prefersReducedMotion()) {
@@ -1013,7 +985,6 @@ export function openDisclosure(details) {
     if (details.dataset.state !== 'open') return;
 
     details.setAttribute('data-open', '');
-    measurePanel(panel, 'open');
     settleDisclosure(details);
   };
 
@@ -1044,7 +1015,6 @@ export function closeDisclosure(details) {
 
   details.removeAttribute('data-settled');
   details.removeAttribute('data-open');
-  measurePanel(panelOf(details), 'close');
 
   const summary = details.querySelector('[data-nav-summary], summary');
   summary?.setAttribute('aria-expanded', 'false');

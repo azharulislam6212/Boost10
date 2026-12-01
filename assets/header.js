@@ -436,16 +436,10 @@ export class MobileNav extends BaseComponent {
 
   setup() {
     this.#adoptMegaPanels();
-
-    if (this.dataset.mode === 'slide') {
-      this.#setupSlide();
-    } else {
-      this.#setupAccordion();
-    }
+    this.#setupSlide();
   }
 
   reset() {
-    if (this.dataset.mode !== 'slide') return;
     this.#stack = [];
     this.#applySlideState();
   }
@@ -488,27 +482,6 @@ export class MobileNav extends BaseComponent {
     }
   }
 
-  #setupAccordion() {
-    this.delegate('click', 'summary', (event, summary) => {
-      const details = /** @type {HTMLDetailsElement|null} */ (summary.closest('[data-mobile-details]'));
-      if (!details) return;
-
-      event.preventDefault();
-
-      if (details.dataset.state === 'open') {
-        closeDisclosure(details);
-        return;
-      }
-
-      const siblings = details.parentElement?.parentElement?.querySelectorAll(':scope > li > [data-mobile-details]');
-      for (const sibling of siblings || []) {
-        if (sibling !== details) closeDisclosure(/** @type {HTMLDetailsElement} */ (sibling));
-      }
-
-      openDisclosure(details);
-    });
-  }
-
   #setupSlide() {
     this.#stack = [];
     this.#applySlideState();
@@ -545,17 +518,23 @@ export class MobileNav extends BaseComponent {
     const active = this.#stack[this.#stack.length - 1] || null;
 
     for (const screen of this.querySelectorAll('[data-menu-panel]')) {
-      const isActive =
-        active === null
-          ? screen.hasAttribute('data-menu-root')
-          : /** @type {HTMLElement} */ (screen).dataset.menuPanel === active;
+      const name = /** @type {HTMLElement} */ (screen).dataset.menuPanel || '';
+      const isRoot = screen.hasAttribute('data-menu-root');
+      const isActive = active === null ? isRoot : name === active;
+      // Screens under the active one in the stack wait off to the start side,
+      // so going deeper pushes them away and going back pulls them in again.
+      const isBehind = !isActive && (isRoot || this.#stack.slice(0, -1).includes(name));
 
       screen.toggleAttribute('data-active', isActive);
+      screen.toggleAttribute('data-behind', isBehind);
       screen.toggleAttribute('inert', !isActive);
     }
 
     this.dataset.depth = String(this.#stack.length);
     this.#resize();
+
+    const body = this.closest('[data-lenis-prevent]');
+    if (body && body.scrollTop > 0) body.scrollTo({ top: 0, behavior: 'smooth' });
 
     if (this.#stack.length === 0) return;
 

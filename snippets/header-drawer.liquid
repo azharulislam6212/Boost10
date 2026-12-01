@@ -12,7 +12,6 @@
 {%- liquid
   assign st = section.settings
   assign opt = options | default: st
-  assign mode = opt.mobile_submenu_style | default: 'accordion'
 -%}
 
 <drawer-component id="MenuDrawer" class="nav-drawer drawer color-{{ st.color_scheme }}" data-placement="start">
@@ -57,151 +56,105 @@
 
       <div class="drawer__body" data-ref="body" data-lenis-prevent>
         <mobile-nav
-          class="drawer-nav drawer-nav--{{ mode }}"
-          data-mode="{{ mode }}"
+          class="drawer-nav drawer-nav--slide"
+          data-mode="slide"
           {% if opt.mobile_dividers %}data-dividers="true"{% endif %}
         >
-          {%- if mode == 'accordion' -%}
-
+          <div class="drawer-nav__screen" data-menu-panel="root" data-menu-root data-active>
             <ul class="drawer-nav__list" role="list">
               {%- for link in menu.links -%}
-                <li class="drawer-nav__item">
+                <li class="drawer-nav__item" style="--i: {{ forloop.index0 }};">
                   {%- if link.links.size > 0 -%}
-                    <details class="drawer-nav__details" data-mobile-details>
-                      <summary class="drawer-nav__link" aria-expanded="false">
-                        {% render 'drawer-nav-label', link: link %}
-                        <span class="drawer-nav__sign" aria-hidden="true"></span>
-                      </summary>
-
-                      <div class="drawer-nav__panel" data-mobile-panel>
-                        <div class="drawer-nav__panel-inner">
-                          <div data-mobile-mega="{{ link.title | strip | escape }}"></div>
-
-                          <ul class="drawer-nav__list drawer-nav__list--nested" role="list">
-                            <li class="drawer-nav__item">
-                              <a class="drawer-nav__link drawer-nav__link--all" href="{{ link.url }}">
-                                {{ 'sections.header.view_all' | t: title: link.title }}
-                              </a>
-                            </li>
-
-                            {%- for child in link.links -%}
-                              <li class="drawer-nav__item">
-                                {%- if child.links.size > 0 -%}
-                                  <details class="drawer-nav__details" data-mobile-details>
-                                    <summary class="drawer-nav__link" aria-expanded="false">
-                                      {% render 'drawer-nav-label', link: child %}
-                                      <span class="drawer-nav__sign" aria-hidden="true"></span>
-                                    </summary>
-
-                                    <div class="drawer-nav__panel" data-mobile-panel>
-                                      <div class="drawer-nav__panel-inner">
-                                        <ul class="drawer-nav__list drawer-nav__list--nested" role="list">
-                                          {%- for grandchild in child.links -%}
-                                            <li class="drawer-nav__item">
-                                              <a class="drawer-nav__link" href="{{ grandchild.url }}">
-                                                {%- render 'drawer-nav-label', link: grandchild -%}
-                                              </a>
-                                            </li>
-                                          {%- endfor -%}
-                                        </ul>
-                                      </div>
-                                    </div>
-                                  </details>
-                                {%- else -%}
-                                  <a class="drawer-nav__link" href="{{ child.url }}">{% render 'drawer-nav-label', link: child %}</a>
-                                {%- endif -%}
-                              </li>
-                            {%- endfor -%}
-                          </ul>
-                        </div>
-                      </div>
-                    </details>
+                    <button type="button" class="drawer-nav__link" data-menu-open="level-{{ forloop.index }}">
+                      {% render 'drawer-nav-label', link: link %}
+                      <span class="drawer-nav__chevron" aria-hidden="true">
+                        {%- render 'icon', icon: 'chevron-right', size: 14 -%}
+                      </span>
+                    </button>
                   {%- else -%}
                     <a class="drawer-nav__link" href="{{ link.url }}">{% render 'drawer-nav-label', link: link %}</a>
                   {%- endif -%}
                 </li>
               {%- endfor -%}
             </ul>
-          {%- else -%}
+          </div>
 
-            <div class="drawer-nav__screen" data-menu-panel="root" data-menu-root data-active>
-              <ul class="drawer-nav__list" role="list">
-                {%- for link in menu.links -%}
-                  <li class="drawer-nav__item">
-                    {%- if link.links.size > 0 -%}
-                      <button type="button" class="drawer-nav__link" data-menu-open="level-{{ forloop.index }}">
-                        {% render 'drawer-nav-label', link: link %}
-                        {% render 'icon', icon: 'chevron-right', size: 14 %}
-                      </button>
-                    {%- else -%}
-                      <a class="drawer-nav__link" href="{{ link.url }}">{% render 'drawer-nav-label', link: link %}</a>
-                    {%- endif -%}
-                  </li>
-                {%- endfor -%}
-              </ul>
-            </div>
+          {%- for link in menu.links -%}
+            {%- if link.links.size > 0 -%}
+              {%- assign parent_index = forloop.index -%}
 
-            {%- for link in menu.links -%}
-              {%- if link.links.size > 0 -%}
-                {%- assign parent_index = forloop.index -%}
-
-                <div class="drawer-nav__screen" data-menu-panel="level-{{ parent_index }}" inert>
+              <div class="drawer-nav__screen" data-menu-panel="level-{{ parent_index }}" inert>
+                <div class="drawer-nav__top">
                   <button type="button" class="drawer-nav__back" data-menu-back>
-                    {% render 'icon', icon: 'chevron-left', size: 14 %}
-                    {{ 'sections.header.back' | t }}
+                    <span class="drawer-nav__chevron drawer-nav__chevron--back" aria-hidden="true">
+                      {%- render 'icon', icon: 'chevron-left', size: 14 -%}
+                    </span>
+                    <span>{{ 'sections.header.back' | t }}</span>
                   </button>
-
-                  <a class="drawer-nav__heading" href="{{ link.url }}">{{ link.title }}</a>
-
-                  <div data-mobile-mega="{{ link.title | strip | escape }}"></div>
-
-                  <ul class="drawer-nav__list" role="list">
-                    {%- for child in link.links -%}
-                      <li class="drawer-nav__item">
-                        {%- if child.links.size > 0 -%}
-                          <button
-                            type="button"
-                            class="drawer-nav__link"
-                            data-menu-open="level-{{ parent_index }}-{{ forloop.index }}"
-                          >
-                            {% render 'drawer-nav-label', link: child %}
-                            {% render 'icon', icon: 'chevron-right', size: 14 %}
-                          </button>
-                        {%- else -%}
-                          <a class="drawer-nav__link" href="{{ child.url }}">{% render 'drawer-nav-label', link: child %}</a>
-                        {%- endif -%}
-                      </li>
-                    {%- endfor -%}
-                  </ul>
                 </div>
 
-                {%- for child in link.links -%}
-                  {%- if child.links.size > 0 -%}
-                    <div
-                      class="drawer-nav__screen"
-                      data-menu-panel="level-{{ parent_index }}-{{ forloop.index }}"
-                      inert
-                    >
+                <a class="drawer-nav__heading" href="{{ link.url }}">
+                  <span>{{ link.title }}</span>
+                  {%- render 'icon', icon: 'arrow-right', size: 16 -%}
+                </a>
+
+                <div data-mobile-mega="{{ link.title | strip | escape }}"></div>
+
+                <ul class="drawer-nav__list" role="list">
+                  {%- for child in link.links -%}
+                    <li class="drawer-nav__item" style="--i: {{ forloop.index }};">
+                      {%- if child.links.size > 0 -%}
+                        <button
+                          type="button"
+                          class="drawer-nav__link"
+                          data-menu-open="level-{{ parent_index }}-{{ forloop.index }}"
+                        >
+                          {% render 'drawer-nav-label', link: child %}
+                          <span class="drawer-nav__chevron" aria-hidden="true">
+                            {%- render 'icon', icon: 'chevron-right', size: 14 -%}
+                          </span>
+                        </button>
+                      {%- else -%}
+                        <a class="drawer-nav__link" href="{{ child.url }}">{% render 'drawer-nav-label', link: child %}</a>
+                      {%- endif -%}
+                    </li>
+                  {%- endfor -%}
+                </ul>
+              </div>
+
+              {%- for child in link.links -%}
+                {%- if child.links.size > 0 -%}
+                  <div
+                    class="drawer-nav__screen"
+                    data-menu-panel="level-{{ parent_index }}-{{ forloop.index }}"
+                    inert
+                  >
+                    <div class="drawer-nav__top">
                       <button type="button" class="drawer-nav__back" data-menu-back>
-                        {% render 'icon', icon: 'chevron-left', size: 14 %}
-                        {{ 'sections.header.back' | t }}
+                        <span class="drawer-nav__chevron drawer-nav__chevron--back" aria-hidden="true">
+                          {%- render 'icon', icon: 'chevron-left', size: 14 -%}
+                        </span>
+                        <span>{{ link.title }}</span>
                       </button>
-
-                      <a class="drawer-nav__heading" href="{{ child.url }}">{{ child.title }}</a>
-
-                      <ul class="drawer-nav__list" role="list">
-                        {%- for grandchild in child.links -%}
-                          <li class="drawer-nav__item">
-                            <a class="drawer-nav__link" href="{{ grandchild.url }}">{% render 'drawer-nav-label', link: grandchild %}</a>
-                          </li>
-                        {%- endfor -%}
-                      </ul>
                     </div>
-                  {%- endif -%}
-                {%- endfor -%}
-              {%- endif -%}
-            {%- endfor -%}
-          {%- endif -%}
+
+                    <a class="drawer-nav__heading" href="{{ child.url }}">
+                      <span>{{ child.title }}</span>
+                      {%- render 'icon', icon: 'arrow-right', size: 16 -%}
+                    </a>
+
+                    <ul class="drawer-nav__list" role="list">
+                      {%- for grandchild in child.links -%}
+                        <li class="drawer-nav__item" style="--i: {{ forloop.index }};">
+                          <a class="drawer-nav__link" href="{{ grandchild.url }}">{% render 'drawer-nav-label', link: grandchild %}</a>
+                        </li>
+                      {%- endfor -%}
+                    </ul>
+                  </div>
+                {%- endif -%}
+              {%- endfor -%}
+            {%- endif -%}
+          {%- endfor -%}
         </mobile-nav>
       </div>
 
