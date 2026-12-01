@@ -1064,7 +1064,6 @@ function afterWrapperPlays(element, owner, callback) {
 
 const CLIPPED_TEXT_SELECTOR = [
   '.block-text--gradient',
-  '.text-gradient',
   '.custom-element--gradient',
   ".custom-element[style*='--font-custom-gradient']",
   '.tabs__rail--gradient',
