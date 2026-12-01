@@ -434,6 +434,15 @@ export class MobileNav extends BaseComponent {
   /** @type {ResizeObserver|null} */
   #observer = null;
 
+  /** Drawer scroll positions saved on the way in, restored on the way back. @type {number[]} */
+  #positions = [];
+
+  /** True while screens are sliding: the height may grow but not shrink. */
+  #moving = false;
+
+  /** @type {number} */
+  #settleTimer = 0;
+
   setup() {
     this.#adoptMegaPanels();
     this.#setupSlide();
@@ -441,10 +450,13 @@ export class MobileNav extends BaseComponent {
 
   reset() {
     this.#stack = [];
+    this.#positions = [];
+    this.#settle();
     this.#applySlideState();
   }
 
   teardown() {
+    clearTimeout(this.#settleTimer);
     this.#observer?.disconnect();
     this.#observer = null;
   }
@@ -495,23 +507,115 @@ export class MobileNav extends BaseComponent {
       const opener = target?.closest?.('[data-menu-open]');
       if (opener instanceof HTMLElement) {
         event.preventDefault();
-        this.#stack.push(opener.dataset.menuOpen || '');
-        this.#applySlideState();
+        this.#go('in', opener.dataset.menuOpen || '');
         return;
       }
 
       if (target?.closest?.('[data-menu-back]')) {
         event.preventDefault();
-        this.#stack.pop();
-        this.#applySlideState();
+        if (this.#stack.length > 0) this.#go('out');
       }
     });
   }
 
+  /** @returns {HTMLElement|null} The drawer body that scrolls the menu. */
+  #scroller() {
+    return /** @type {HTMLElement|null} */ (this.closest('[data-lenis-prevent]'));
+  }
+
+  /** @returns {HTMLElement|null} */
+  #activeScreen() {
+    return /** @type {HTMLElement|null} */ (this.querySelector('[data-menu-panel][data-active]'));
+  }
+
+  /**
+   * Moves one level in or out without moving the page under the finger: the
+   * incoming screen is placed where the drawer is scrolled to (going in) or
+   * the drawer is scrolled back to where the parent was left while the
+   * outgoing screen is shifted to stay put (going out). Once the slide is
+   * over and the other screens are hidden, the offsets are folded back into
+   * the scroll position, which cannot be seen.
+   *
+   * @param {'in'|'out'} direction
+   * @param {string} [id]
+   */
+  #go(direction, id = '') {
+    const body = this.#scroller();
+    const from = this.#activeScreen();
+    const scroll = body ? body.scrollTop : 0;
+    const navTop = body
+      ? this.getBoundingClientRect().top - body.getBoundingClientRect().top + scroll
+      : 0;
+
+    clearTimeout(this.#settleTimer);
+    this.#clearShifts();
+    this.#moving = true;
+
+    if (direction === 'in') {
+      this.#positions.push(scroll);
+      this.#stack.push(id);
+    } else {
+      this.#stack.pop();
+    }
+
+    this.#applySlideState();
+
+    const to = this.#activeScreen();
+
+    if (direction === 'in') {
+      to?.style.setProperty('--screen-shift', `${Math.max(0, scroll - navTop)}px`);
+      this.#resize();
+    } else {
+      const restore = this.#positions.pop() ?? 0;
+      from?.style.setProperty('--screen-shift', `${restore - scroll}px`);
+      this.#resize();
+      if (body) body.scrollTop = restore;
+    }
+
+    this.#settleTimer = window.setTimeout(() => this.#settle(), this.#slideDuration() + 40);
+  }
+
+  #settle() {
+    clearTimeout(this.#settleTimer);
+    const body = this.#scroller();
+    const shift = parseFloat(this.#activeScreen()?.style.getPropertyValue('--screen-shift') || '0') || 0;
+
+    this.#moving = false;
+    this.#clearShifts();
+    if (body && shift) body.scrollTop -= shift;
+    this.#resize();
+  }
+
+  #clearShifts() {
+    for (const screen of this.querySelectorAll('[data-menu-panel]')) {
+      /** @type {HTMLElement} */ (screen).style.removeProperty('--screen-shift');
+    }
+  }
+
+  /** @returns {number} */
+  #slideDuration() {
+    const value = getComputedStyle(this).getPropertyValue('--panel-speed').trim();
+    const number = parseFloat(value) || 0;
+    return value.endsWith('ms') ? number : number * 1000;
+  }
+
   #resize() {
-    const screen = this.querySelector('[data-menu-panel][data-active]');
-    if (!(screen instanceof HTMLElement)) return;
-    this.style.blockSize = `${screen.scrollHeight}px`;
+    const screen = this.#activeScreen();
+    if (!screen) return;
+
+    const end = parseFloat(getComputedStyle(this).paddingBlockEnd) || 0;
+    let height = screen.offsetTop + screen.scrollHeight + end;
+
+    if (this.#moving) {
+      for (const other of this.querySelectorAll('[data-menu-panel]')) {
+        const el = /** @type {HTMLElement} */ (other);
+        if (!el.style.getPropertyValue('--screen-shift')) continue;
+        height = Math.max(height, el.offsetTop + el.scrollHeight + end);
+      }
+      height = Math.max(height, this.offsetHeight);
+    }
+
+    this.style.blockSize = `${Math.ceil(height)}px`;
   }
 
   #applySlideState() {
@@ -532,9 +636,6 @@ export class MobileNav extends BaseComponent {
 
     this.dataset.depth = String(this.#stack.length);
     this.#resize();
-
-    const body = this.closest('[data-lenis-prevent]');
-    if (body && body.scrollTop > 0) body.scrollTo({ top: 0, behavior: 'smooth' });
 
     if (this.#stack.length === 0) return;
 
