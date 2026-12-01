@@ -27,8 +27,12 @@ export class NavMenu extends BaseComponent {
   /** @type {WeakSet<HTMLDetailsElement>} */
   #bound = new WeakSet();
 
+  /** @type {ResizeObserver|null} */
+  #fitObserver = null;
+
   setup() {
     this.#relocatePanels();
+    this.#watchFit();
 
     if (isDesignMode()) {
       this.on(document, 'shopify:block:select', (event) => {
@@ -48,6 +52,14 @@ export class NavMenu extends BaseComponent {
     this.delegate('click', '[data-nav-summary]', (event, summary) => {
       const details = /** @type {HTMLDetailsElement|null} */ (summary.closest('[data-nav-details]'));
       if (!details) return;
+
+      const link = /** @type {Element|null} */ (event.target)?.closest?.('a[href]');
+      if (link && summary.contains(link)) {
+        if (details.dataset.state === 'open' || !window.matchMedia('(hover: none)').matches) return;
+        event.preventDefault();
+        this.open(details);
+        return;
+      }
 
       event.preventDefault();
 
@@ -90,6 +102,24 @@ export class NavMenu extends BaseComponent {
     this.#clearHover();
     this.#bayObserver?.disconnect();
     this.#bayObserver = null;
+    this.#fitObserver?.disconnect();
+    this.#fitObserver = null;
+  }
+
+  fit() {
+    /** @type {{ fitNav?: (menu: HTMLElement) => void }} */ (window.Theme ?? {}).fitNav?.(this);
+  }
+
+  #watchFit() {
+    if (!this.querySelector('[data-nav-more]')) return;
+
+    this.fit();
+
+    const row = this.closest('.site-header__row');
+    this.#fitObserver = new ResizeObserver(() => this.fit());
+    for (const element of row ? [row, ...row.children] : [this]) this.#fitObserver.observe(element);
+
+    document.fonts?.ready.then(() => this.fit());
   }
 
   /** @returns {HTMLDetailsElement[]} */
@@ -118,9 +148,12 @@ export class NavMenu extends BaseComponent {
 
     const room = (details.closest('.nav__panel-inner') ?? details).getBoundingClientRect();
     const width = panel.querySelector('.nav__panel-inner')?.offsetWidth ?? panel.offsetWidth;
-    const space = isRTL() ? room.left : window.innerWidth - room.right;
+    const endSpace = isRTL() ? room.left : window.innerWidth - room.right;
+    const startSpace = isRTL() ? window.innerWidth - room.right : room.left;
+    const fitsEnd = endSpace >= width + 8;
+    const fitsStart = startSpace >= width + 8;
 
-    panel.toggleAttribute('data-flip', space < width + 8);
+    panel.toggleAttribute('data-flip', details.closest('[data-nav-more]') ? fitsStart || !fitsEnd : !fitsEnd);
   }
 
   /** @param {HTMLDetailsElement} details */
@@ -279,11 +312,24 @@ export class NavMenu extends BaseComponent {
       event.stopPropagation();
       const summary = open.querySelector(':scope > [data-nav-summary]');
       this.close(/** @type {HTMLDetailsElement} */ (open));
-      /** @type {HTMLElement|null} */ (summary)?.focus({ preventScroll: true });
+      /** @type {HTMLElement|null} */ (summary?.querySelector('a[href]') ?? summary)?.focus({ preventScroll: true });
       return;
     }
 
     const trigger = target?.closest?.('[data-nav-summary]');
+    const triggerLink = trigger && target?.closest?.('a[href]');
+
+    if (triggerLink) {
+      const details = /** @type {HTMLDetailsElement|null} */ (trigger.closest('[data-nav-details]'));
+      const forward = isRTL() ? 'ArrowLeft' : 'ArrowRight';
+      if (!details || (event.key !== 'ArrowDown' && event.key !== forward)) return;
+
+      event.preventDefault();
+      this.#clearHover();
+      this.open(details);
+      this.#focusFirstLink(details);
+      return;
+    }
 
     if (trigger && (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown')) {
       const details = /** @type {HTMLDetailsElement|null} */ (trigger.closest('[data-nav-details]'));
@@ -308,7 +354,9 @@ export class NavMenu extends BaseComponent {
     if (!summary && !link) return;
 
     const stops = /** @type {HTMLElement[]} */ ([
-      ...this.querySelectorAll('.nav > .nav__item > .nav__link, .nav > .nav__item > .nav__details > .nav__link')
+      ...this.querySelectorAll(
+        '.nav > .nav__item:not([hidden]) > .nav__link, .nav > .nav__item:not([hidden]) > .nav__details > .nav__link'
+      )
     ]);
     const current = stops.indexOf(/** @type {HTMLElement} */ (summary || link));
     if (current === -1) return;
@@ -358,8 +406,11 @@ export class NavMenu extends BaseComponent {
   /** @param {HTMLDetailsElement} details */
   #focusFirstLink(details) {
     requestAnimationFrame(() => {
-      const link = panelOf(details)?.querySelector('a[href], button, summary, [tabindex]:not([tabindex="-1"])');
-      /** @type {HTMLElement|null} */ (link)?.focus({ preventScroll: true });
+      const links = panelOf(details)?.querySelectorAll(
+        'a[href], button, summary:not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])'
+      );
+      const link = [...(links ?? [])].find((node) => !node.closest('[hidden]'));
+      /** @type {HTMLElement|undefined} */ (link)?.focus({ preventScroll: true });
     });
   }
 

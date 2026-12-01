@@ -251,6 +251,48 @@
   </div>
 </sticky-header>
 
+<script>
+  (function () {
+    var theme = (window.Theme = window.Theme || {});
+
+    theme.fitNav =
+      theme.fitNav ||
+      function (menu) {
+        var list = menu.querySelector('.nav');
+        var more = list && list.querySelector(':scope > [data-nav-more]');
+        if (!more) return;
+
+        var items = Array.prototype.filter.call(list.children, function (item) {
+          return item !== more;
+        });
+
+        items.forEach(function (item) {
+          item.hidden = false;
+        });
+        more.hidden = true;
+
+        var count = items.length;
+        var first = items[0];
+        var rowEnd = function () {
+          return first.offsetTop + first.offsetHeight;
+        };
+
+        if (count && list.offsetParent && items[count - 1].offsetTop >= rowEnd()) {
+          more.hidden = false;
+          while (count > 0 && more.offsetTop >= rowEnd()) items[--count].hidden = true;
+        }
+
+        more.querySelectorAll('[data-more-item]').forEach(function (copy) {
+          var source = items[Number(copy.getAttribute('data-more-item'))];
+          copy.hidden = !source || !source.hidden;
+        });
+      };
+
+    var section = document.currentScript && document.currentScript.parentElement;
+    if (section) section.querySelectorAll('nav-menu').forEach(theme.fitNav);
+  })();
+</script>
+
 {%- liquid
   capture header_drawer
     content_for 'block', type: '_header-drawer', id: 'header-drawer'
