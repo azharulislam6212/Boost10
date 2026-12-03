@@ -1,0 +1,129 @@
+{% doc %}
+  The Text block's markup, shared by blocks that print their own text with
+  the Text block's settings (Text, Collection banner title and description).
+
+  @param {object} settings - Settings object with the Text block's ids
+  @param {string} text - HTML to print; nothing renders when blank
+  @param {string} [shopify_attributes] - The calling block's editor attributes
+  @param {string} [extra_classes] - Classes added to the root
+
+  @example
+    {% render 'text-block', settings: block.settings, text: block.settings.text, shopify_attributes: block.shopify_attributes %}
+{% enddoc %}
+
+{%- liquid
+  assign s = settings
+
+  assign preset = s.preset
+  assign alignment = s.alignment
+  assign alignment_mobile = s.alignment_mobile
+  assign color_mode = s.color
+  assign highlight = s.highlight_style
+
+  assign heading_levels = 'h1 h2 h3 h4 h5 h6'
+  assign is_heading = false
+  if heading_levels contains preset
+    assign is_heading = true
+  endif
+
+  assign body = text
+
+  assign text_kind = 'text'
+  if is_heading
+    assign text_kind = 'heading'
+  endif
+
+  if is_heading
+    assign open_tag = '<' | append: preset | append: '>'
+    assign close_tag = '</' | append: preset | append: '>'
+    assign body = body | replace: '<p>', open_tag | replace: '</p>', close_tag
+  endif
+
+  if s.width == 'fit'
+    assign width_flex = '0 0 auto'
+    assign width_size = 'fit-content'
+  else
+    assign width_flex = '1 1 0%'
+    assign width_size = '100%'
+  endif
+
+  if s.width_mobile == 'fit'
+    assign width_flex_mobile = '0 0 auto'
+    assign width_size_mobile = 'fit-content'
+  else
+    assign width_flex_mobile = '1 1 0%'
+    assign width_size_mobile = '100%'
+  endif
+
+  if s.width == 'fit'
+    assign alignment = 'inherit'
+  endif
+  if s.width_mobile == 'fit'
+    assign alignment_mobile = 'inherit'
+  endif
+
+  assign classes = 'block-text rte'
+  if extra_classes != blank
+    assign classes = classes | append: ' ' | append: extra_classes
+  endif
+  assign classes = classes | append: ' block-text--' | append: preset
+  assign classes = classes | append: ' block-text--align-' | append: alignment
+  assign classes = classes | append: ' block-text--align-mobile-' | append: alignment_mobile
+
+  case s.max_width
+    when 'narrow'
+      assign classes = classes | append: ' block-text--measure-narrow'
+    when 'normal'
+      assign classes = classes | append: ' block-text--measure-normal'
+  endcase
+
+  if color_mode == 'gradient'
+    assign classes = classes | append: ' block-text--gradient'
+  elsif color_mode != 'inherit' and color_mode != blank
+    assign classes = classes | append: ' block-text--colored'
+  endif
+
+  if highlight != 'none' and highlight != blank
+    assign highlight_target = s.highlight_target
+    assign classes = classes | append: ' block-text--highlight block-text--highlight-' | append: highlight
+    assign classes = classes | append: ' block-text--hl-' | append: highlight_target
+  endif
+
+  if s.background
+    assign classes = classes | append: ' block-text--has-background'
+  endif
+
+  if s.disable_line_break_mobile
+    assign classes = classes | append: ' block-text--no-wrap-mobile'
+  endif
+-%}
+
+{%- capture block_style -%}
+  {%- render 'spacing', block: s, declarations: true -%}
+  {%- render 'block-typography', block: s -%}
+  --block-text-flex: {{ width_flex }};
+  --block-text-width: {{ width_size }};
+  --block-text-flex-mobile: {{ width_flex_mobile }};
+  --block-text-width-mobile: {{ width_size_mobile }};
+  {%- if highlight != 'none' and s.highlight_color != blank -%}
+    --block-highlight-color: {{ s.highlight_color }};
+  {%- endif -%}
+  {%- if s.background -%}
+    {%- if s.background_color != blank -%}
+      --block-text-background: {{ s.background_color }};
+    {%- endif -%}
+    --block-text-radius: {{ s.border_radius }}px;
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- if body != blank -%}
+  <motion-effect
+    {% render 'motion-attrs', kind: text_kind, block: s %}
+    class="{{ classes }}"
+    data-block-spacing
+    style="{{ block_style | strip_newlines | strip }}"
+    {{ shopify_attributes }}
+  >
+    {{ body }}
+  </motion-effect>
+{%- endif -%}
