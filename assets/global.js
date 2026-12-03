@@ -85,9 +85,6 @@ const LAZY_MODULES = [
   { specifier: '@theme/media-coordinator', tags: ['media-coordinator'] },
   { specifier: '@theme/media-zoom', tags: ['media-zoom', 'media-zoom-modal'] },
 
-  { specifier: '@theme/customer-addresses', tags: ['customer-address-form'] },
-  { specifier: '@theme/customer-orders', tags: ['customer-order-history'] },
-
   { specifier: '@theme/compare', tags: ['product-compare', 'compare-trigger'] },
   {
     specifier: '@theme/recently-viewed',
