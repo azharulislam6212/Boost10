@@ -2,17 +2,18 @@
   A tint laid over background media.
 
   @param {string} [style] - solid | gradient. Default solid.
-  @param {string} [color] - For `solid`.
-  @param {string} [gradient] - A `color_background` value, for `gradient`.
+  @param {string} [color] - Overlay color, solid or as the gradient's dark end.
   @param {number} [opacity] - 0–100. Default 40.
-  @param {string} [direction] - up | down | left | right. With `gradient` style and no `gradient`, `color` sits at the bottom (up), top (down), right (left) or left (right) and fades the named way
+  @param {string} [direction] - up | down | left | right. Default up. For `gradient`, `color` sits at the bottom (up), top (down), right (left) or left (right) and fades the named way
+  @param {number} [size] - 10–100. How far the `gradient` color reaches before it turns transparent. Default 100.
   @param {string} [classes] - Extra classes.
 
   @example
     {% render 'overlay',
        style: block.settings.overlay_style,
        color: block.settings.overlay_color,
-       gradient: block.settings.overlay_gradient,
+       direction: block.settings.overlay_direction,
+       size: block.settings.overlay_gradient_size,
        opacity: block.settings.overlay_opacity %}
 {% enddoc %}
 
@@ -29,8 +30,8 @@
   assign alpha = overlay_opacity | divided_by: 100.0
 
   if overlay_style == 'gradient'
-    assign paint = gradient | default: ''
-    if paint == '' and direction != blank and color != blank
+    assign paint = ''
+    if color != blank
       assign gradient_angle = '180deg'
       case direction
         when 'down'
@@ -40,7 +41,9 @@
         when 'right'
           assign gradient_angle = '270deg'
       endcase
-      assign paint = 'linear-gradient(' | append: gradient_angle | append: ', transparent 40%, ' | append: color | append: ' 100%)'
+      assign gradient_size = size | default: 100 | plus: 0 | at_least: 10 | at_most: 100
+      assign gradient_start = 100 | minus: gradient_size
+      assign paint = 'linear-gradient(' | append: gradient_angle | append: ', transparent ' | append: gradient_start | append: '%, ' | append: color | append: ' 100%)'
     endif
   else
     assign paint = color | default: ''
