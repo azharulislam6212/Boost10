@@ -1,0 +1,253 @@
+{% doc %}
+  blocks/_collection-circles.liquid — private, static: the row of round
+  collection links above the category product grid, as a carousel with arrows.
+  Its styles live in section-main-collection.css, which the section loads.
+  In the editor, an empty list shows 12 placeholder circles.
+{% enddoc %}
+
+{%- liquid
+  assign s = block.settings
+  assign circles_id = 'CollectionCircles-' | append: section.id
+  assign circle_collections = s.collections
+  assign circle_count = circle_collections.size
+  assign circle_placeholder = false
+  if circle_count == 0 and request.design_mode
+    assign circle_placeholder = true
+    assign circle_count = 12
+  endif
+
+  case s.alignment
+    when 'center'
+      assign circle_align = 'center'
+    when 'right'
+      assign circle_align = 'end'
+    else
+      assign circle_align = 'start'
+  endcase
+-%}
+
+{%- if circle_count > 0 -%}
+  <nav
+    class="collection-circles"
+    data-align="{{ circle_align }}"
+    aria-label="{{ 'collections.list.title' | t | escape }}"
+    {% render 'spacing', block: s %}
+    {{ block.shopify_attributes }}
+  >
+    <carousel-slider
+      {% render 'carousel-shell-attrs',
+         settings: s,
+         id: circles_id,
+         layout: 'carousel',
+         layout_mobile: 'carousel',
+         classes: 'collection-circles__carousel',
+         columns_desktop: s.circle_columns,
+         columns_tablet: 6,
+         columns_mobile: s.circle_columns_mobile,
+         peek_mobile: 15,
+         count: circle_count %}
+    >
+      <div class="carousel-shell__track collection-circles__track" data-ref="track">
+        {%- if circle_placeholder -%}
+          {%- for i in (1..12) -%}
+            <div class="collection-circle">
+              <span class="collection-circle__media">
+                {%- capture placeholder_name -%}collection-apparel-{{ forloop.index0 | modulo: 4 | plus: 1 }}{%- endcapture -%}
+                {{ placeholder_name | placeholder_svg_tag: 'collection-circle__placeholder' }}
+              </span>
+              <span class="collection-circle__title">{{ 'onboarding.collection_title' | t }}</span>
+            </div>
+          {%- endfor -%}
+        {%- else -%}
+          {%- for circle in circle_collections -%}
+            {%- liquid
+              assign circle_image = circle.featured_image
+              if circle_image == blank
+                assign circle_image = circle.products.first.featured_image
+              endif
+            -%}
+            <a
+              class="collection-circle"
+              href="{{ circle.url }}"
+              {% if circle.id == collection.id %}aria-current="page"{% endif %}
+            >
+              <span class="collection-circle__media">
+                {%- if circle_image != blank -%}
+                  {% render 'image',
+                     image: circle_image,
+                     alt: '',
+                     ratio: '1-1',
+                     sizes: '(min-width: 990px) 10vw, 25vw',
+                     widths: '120, 180, 240, 300, 360' %}
+                {%- else -%}
+                  {{ 'collection-apparel-1' | placeholder_svg_tag: 'collection-circle__placeholder' }}
+                {%- endif -%}
+              </span>
+              <span class="collection-circle__title">{{ circle.title | escape }}</span>
+            </a>
+          {%- endfor -%}
+        {%- endif -%}
+      </div>
+
+      {% render 'carousel-shell-tail',
+         settings: s,
+         count: circle_count,
+         layout: 'carousel',
+         layout_mobile: 'carousel',
+         nav: s.carousel_navigation %}
+    </carousel-slider>
+  </nav>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.collection_circles.name",
+  "tag": null,
+  "settings": [
+    {
+      "type": "collection_list",
+      "id": "collections",
+      "label": "t:blocks.collection_circles.settings.collections.label",
+      "limit": 24
+    },
+    {
+      "type": "text_alignment",
+      "id": "alignment",
+      "label": "t:shared.alignment.label",
+      "default": "left"
+    },
+    {
+      "type": "range",
+      "id": "circle_columns",
+      "label": "t:shared.columns.header",
+      "min": 3,
+      "max": 12,
+      "step": 1,
+      "default": 8
+    },
+    {
+      "type": "range",
+      "id": "circle_columns_mobile",
+      "label": "t:blocks.group.settings.mobile_columns.label",
+      "min": 2,
+      "max": 6,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "type": "checkbox",
+      "id": "carousel_navigation",
+      "label": "t:shared.carousel.navigation.label",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:shared.spacing.block_header"
+    },
+    {
+      "type": "select",
+      "id": "padding_device",
+      "label": "t:shared.spacing.devices.label",
+      "options": [
+        {
+          "value": "desktop",
+          "label": "t:shared.spacing.devices.options__1.label"
+        },
+        {
+          "value": "mobile",
+          "label": "t:shared.spacing.devices.options__2.label"
+        }
+      ],
+      "default": "desktop"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "t:shared.spacing.padding_top.label",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 0,
+      "visible_if": "{{ block.settings.padding_device == 'desktop' }}"
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "t:shared.spacing.padding_bottom.label",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 0,
+      "visible_if": "{{ block.settings.padding_device == 'desktop' }}"
+    },
+    {
+      "type": "range",
+      "id": "padding_left",
+      "label": "t:shared.spacing.padding_left.label",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 0,
+      "visible_if": "{{ block.settings.padding_device == 'desktop' }}"
+    },
+    {
+      "type": "range",
+      "id": "padding_right",
+      "label": "t:shared.spacing.padding_right.label",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 0,
+      "visible_if": "{{ block.settings.padding_device == 'desktop' }}"
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "t:shared.spacing.padding_top.label",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 0,
+      "visible_if": "{{ block.settings.padding_device == 'mobile' }}"
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "t:shared.spacing.padding_bottom.label",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 0,
+      "visible_if": "{{ block.settings.padding_device == 'mobile' }}"
+    },
+    {
+      "type": "range",
+      "id": "padding_left_mobile",
+      "label": "t:shared.spacing.padding_left.label",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 0,
+      "visible_if": "{{ block.settings.padding_device == 'mobile' }}"
+    },
+    {
+      "type": "range",
+      "id": "padding_right_mobile",
+      "label": "t:shared.spacing.padding_right.label",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 0,
+      "visible_if": "{{ block.settings.padding_device == 'mobile' }}"
+    }
+  ]
+}
+{% endschema %}

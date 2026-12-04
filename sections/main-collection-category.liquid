@@ -24,83 +24,7 @@
 
   <div class="{% render 'container', width: section_settings.container_width %}">
 
-    {%- liquid
-      assign circles_id = 'CollectionCircles-' | append: section.id
-      assign circle_collections = section_settings.collections
-      assign circle_count = circle_collections.size
-      assign circle_placeholder = false
-      if circle_count == 0 and request.design_mode
-        assign circle_placeholder = true
-        assign circle_count = 6
-      endif
-    -%}
-
-    {%- if circle_count > 0 -%}
-      <nav class="collection-circles" aria-label="{{ 'collections.list.title' | t | escape }}">
-        <carousel-slider
-          {% render 'carousel-shell-attrs',
-             settings: section_settings,
-             id: circles_id,
-             layout: 'carousel',
-             layout_mobile: 'carousel',
-             classes: 'collection-circles__carousel',
-             columns_desktop: section_settings.circle_columns,
-             columns_tablet: 6,
-             columns_mobile: section_settings.circle_columns_mobile,
-             peek_mobile: 15,
-             count: circle_count %}
-        >
-          <div class="carousel-shell__track collection-circles__track" data-ref="track">
-            {%- if circle_placeholder -%}
-              {%- for i in (1..6) -%}
-                <div class="collection-circle">
-                  <span class="collection-circle__media">
-                    {%- capture placeholder_name -%}collection-apparel-{{ forloop.index0 | modulo: 4 | plus: 1 }}{%- endcapture -%}
-                    {{ placeholder_name | placeholder_svg_tag: 'collection-circle__placeholder' }}
-                  </span>
-                  <span class="collection-circle__title">{{ 'onboarding.collection_title' | t }}</span>
-                </div>
-              {%- endfor -%}
-            {%- else -%}
-              {%- for circle in circle_collections -%}
-                {%- liquid
-                  assign circle_image = circle.featured_image
-                  if circle_image == blank
-                    assign circle_image = circle.products.first.featured_image
-                  endif
-                -%}
-                <a
-                  class="collection-circle"
-                  href="{{ circle.url }}"
-                  {% if circle.id == collection.id %}aria-current="page"{% endif %}
-                >
-                  <span class="collection-circle__media">
-                    {%- if circle_image != blank -%}
-                      {% render 'image',
-                         image: circle_image,
-                         alt: '',
-                         ratio: '1-1',
-                         sizes: '(min-width: 990px) 10vw, 25vw',
-                         widths: '120, 180, 240, 300, 360' %}
-                    {%- else -%}
-                      {{ 'collection-apparel-1' | placeholder_svg_tag: 'collection-circle__placeholder' }}
-                    {%- endif -%}
-                  </span>
-                  <span class="collection-circle__title">{{ circle.title | escape }}</span>
-                </a>
-              {%- endfor -%}
-            {%- endif -%}
-          </div>
-
-          {% render 'carousel-shell-tail',
-             settings: section_settings,
-             count: circle_count,
-             layout: 'carousel',
-             layout_mobile: 'carousel',
-             nav: section_settings.carousel_navigation %}
-        </carousel-slider>
-      </nav>
-    {%- endif -%}
+    {% content_for 'block', type: '_collection-circles', id: 'collection-circles' %}
 
     {% paginate collection.products by section_settings.products_per_page %}
 
@@ -144,7 +68,7 @@
           id="{{ grid_id }}"
           data-ref="grid"
           role="list"
-          style="--columns-desktop: {{ grid_desktop }}; --columns-tablet: {{ grid_tablet }}; --columns-mobile: {{ grid_mobile }};"
+          style="--columns-desktop: {{ grid_desktop }}; --columns-tablet: {{ grid_tablet }}; --columns-mobile: {{ grid_mobile }}; --product-grid-gap-x: {{ section_settings.gap_horizontal | default: 16 }}px; --product-grid-gap-y: {{ section_settings.gap_vertical | default: 24 }}px; --product-grid-gap-x-mobile: {{ section_settings.gap_horizontal_mobile | default: 12 }}px; --product-grid-gap-y-mobile: {{ section_settings.gap_vertical_mobile | default: 16 }}px;"
         >
         {%- for product in collection.products -%}
           <li
@@ -152,6 +76,7 @@
             class="product-grid__item"
             data-page="{{ paginate.current_page }}"
             data-product-id="{{ product.id }}"
+            style="order: {{ paginate.current_offset | plus: forloop.index | times: 2 }};"
           >
             {% content_for 'block',
               type: '_product-card',
@@ -163,6 +88,10 @@
             %}
           </li>
         {%- endfor -%}
+
+        {%- if paginate.current_page == 1 -%}
+          {% content_for 'blocks' %}
+        {%- endif -%}
 
         </ul>
 
@@ -184,10 +113,6 @@
     </div>
 
     {% endpaginate %}
-
-    <div class="collection-results__blocks">
-      {% content_for 'blocks' %}
-    </div>
   </div>
 </results-list>
 
@@ -198,13 +123,7 @@
   "class": "section",
   "blocks": [
     {
-      "type": "_filters"
-    },
-    {
-      "type": "@theme"
-    },
-    {
-      "type": "@app"
+      "type": "_collection-banner"
     }
   ],
   "settings": [
@@ -235,40 +154,6 @@
         }
       ],
       "default": "standard"
-    },
-    {
-      "type": "header",
-      "content": "t:sections.main_collection_category.headers.featured"
-    },
-    {
-      "type": "collection_list",
-      "id": "collections",
-      "label": "t:sections.main_collection_category.settings.collections.label",
-      "limit": 24
-    },
-    {
-      "type": "range",
-      "id": "circle_columns",
-      "label": "t:shared.columns.header",
-      "min": 3,
-      "max": 12,
-      "step": 1,
-      "default": 10
-    },
-    {
-      "type": "range",
-      "id": "circle_columns_mobile",
-      "label": "t:blocks.group.settings.mobile_columns.label",
-      "min": 2,
-      "max": 6,
-      "step": 1,
-      "default": 4
-    },
-    {
-      "type": "checkbox",
-      "id": "carousel_navigation",
-      "label": "t:shared.carousel.navigation.label",
-      "default": true
     },
     {
       "type": "header",
@@ -320,6 +205,66 @@
         }
       ],
       "default": "2"
+    },
+    {
+      "type": "select",
+      "id": "gap_device",
+      "label": "t:shared.gap.label",
+      "options": [
+        {
+          "value": "desktop",
+          "label": "t:shared.spacing.devices.options__1.label"
+        },
+        {
+          "value": "mobile",
+          "label": "t:shared.spacing.devices.options__2.label"
+        }
+      ],
+      "default": "desktop"
+    },
+    {
+      "type": "range",
+      "id": "gap_horizontal",
+      "label": "t:shared.gap.horizontal.label",
+      "min": 0,
+      "max": 100,
+      "step": 2,
+      "unit": "px",
+      "default": 16,
+      "visible_if": "{{ section.settings.gap_device == 'desktop' }}"
+    },
+    {
+      "type": "range",
+      "id": "gap_vertical",
+      "label": "t:shared.gap.vertical.label",
+      "min": 0,
+      "max": 100,
+      "step": 2,
+      "unit": "px",
+      "default": 24,
+      "visible_if": "{{ section.settings.gap_device == 'desktop' }}"
+    },
+    {
+      "type": "range",
+      "id": "gap_horizontal_mobile",
+      "label": "t:shared.gap.horizontal.label",
+      "min": 0,
+      "max": 100,
+      "step": 2,
+      "unit": "px",
+      "default": 12,
+      "visible_if": "{{ section.settings.gap_device == 'mobile' }}"
+    },
+    {
+      "type": "range",
+      "id": "gap_vertical_mobile",
+      "label": "t:shared.gap.vertical.label",
+      "min": 0,
+      "max": 100,
+      "step": 2,
+      "unit": "px",
+      "default": 16,
+      "visible_if": "{{ section.settings.gap_device == 'mobile' }}"
     },
     {
       "type": "select",
