@@ -153,7 +153,8 @@ export class AccordionElement extends BaseComponent {
     if (!panel || prefersReducedMotion()) return;
 
     const start = this.#stop(item) ?? this.#closedHeight(item);
-    this.#run(item, 'open', start, item.offsetHeight, panel, 300, 'cubic-bezier(0.16, 1, 0.3, 1)');
+    const { duration, easing } = this.#timing('open');
+    this.#run(item, 'open', start, item.offsetHeight, panel, duration, easing);
   }
 
   /** @param {HTMLDetailsElement} item */
@@ -166,7 +167,24 @@ export class AccordionElement extends BaseComponent {
     }
 
     const start = this.#stop(item) ?? item.offsetHeight;
-    this.#run(item, 'close', start, this.#closedHeight(item), panel, 260, 'cubic-bezier(0.33, 0, 0.2, 1)');
+    const { duration, easing } = this.#timing('close');
+    this.#run(item, 'close', start, this.#closedHeight(item), panel, duration, easing);
+  }
+
+  /**
+   * An accordion may set its own pace with data-open-duration, data-close-duration (ms)
+   * and data-easing; without them it keeps the theme's default timing.
+   * @param {'open'|'close'} direction
+   * @returns {{duration: number, easing: string}}
+   */
+  #timing(direction) {
+    const opening = direction === 'open';
+    const duration = Number(opening ? this.dataset.openDuration : this.dataset.closeDuration);
+
+    return {
+      duration: Number.isFinite(duration) && duration > 0 ? duration : opening ? 300 : 260,
+      easing: this.dataset.easing || (opening ? 'cubic-bezier(0.16, 1, 0.3, 1)' : 'cubic-bezier(0.33, 0, 0.2, 1)'),
+    };
   }
 
   /**
@@ -225,6 +243,8 @@ export class AccordionElement extends BaseComponent {
     );
 
     this.#animations.set(item, { animation, fade, direction });
+    // [open] only drops once a close finishes, so this lets an icon turn as the close starts.
+    item.toggleAttribute('data-closing', direction === 'close');
 
     animation.finished
       .then(() => {
@@ -232,6 +252,7 @@ export class AccordionElement extends BaseComponent {
         this.#animations.delete(item);
 
         if (direction === 'close') item.open = false;
+        item.removeAttribute('data-closing');
 
         animation.cancel();
         fade.cancel();

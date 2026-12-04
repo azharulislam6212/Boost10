@@ -16,10 +16,6 @@
   }
   .sub-collections__image { inline-size: 2.4rem; border-radius: 50%; overflow: hidden; }
   .sub-collections__count { color: var(--color-muted-text); font-size: var(--font-size-xs); }
-  .facets__view { display: none; gap: 0; border: 1px solid var(--color-border); border-radius: var(--radius-input); overflow: hidden; }
-  @media screen and (min-width: 750px) {
-    .facets__view { display: inline-flex; }
-  }
   .list-collections__head { margin-block-end: var(--space-7); }
   .list-collections__head--center { text-align: center; }
   .list-collections__head--end { text-align: end; }
@@ -244,7 +240,27 @@
     transform: translateY(-50%);
   }
   .collection-toolbar__view .icon { stroke-width: 2; }
+  /* Mobile: Filter on the left, a small count in the middle, the view toggle on the right, pills below. */
+  @media screen and (max-width: 749px) {
+    .collection-toolbar__count {
+      order: 1;
+      flex: 1 1 0;
+      min-inline-size: 0;
+      font-size: 1.2rem;
+      line-height: 1.6rem;
+      text-align: center;
+    }
+    .collection-toolbar__view { order: 2; padding-inline-end: 0; }
+    .collection-toolbar__view::after { display: none; }
+    .collection-toolbar__active { order: 3; flex-basis: 100%; }
+    .collection-layout:not(:has(> .collection-filters)) .collection-toolbar__count { text-align: start; }
+  }
   .collection-toolbar__count { margin: 0; }
+  .collection-toolbar__count-short { display: none; }
+  @media screen and (max-width: 749px) {
+    .collection-toolbar__count-full { display: none; }
+    .collection-toolbar__count-short { display: inline; }
+  }
   .collection-toolbar__active {
     display: flex;
     flex-wrap: wrap;
@@ -314,7 +330,9 @@
     background-color: var(--color-accent);
     color: var(--color-heading);
   }
-  .facets__group:not([open]) .facets__group-toggle .icon { transform: rotate(-90deg); }
+  /* Down while open, turned while closed or closing; overrides the Accordion block's 180deg turn. */
+  .collection-filters .facets__group[open] > .facets__summary .facets__group-toggle .icon { transform: none; }
+  .collection-filters .facets__group:is(:not([open]), [data-closing]) > .facets__summary .facets__group-toggle .icon { transform: rotate(-90deg); }
   .collection-filters .facets__group-content { padding: var(--space-8) var(--space-6) var(--space-6); }
   .facet-drawer .facets__group-content { padding-inline: var(--space-7); }
   .collection-filters .facets__value-count { display: none; }
@@ -555,7 +573,7 @@
 
   .collection-toolbar__view button[aria-pressed='true'] { color: var(--color-heading); }
 
-  .facets__group-toggle .icon { transition: transform var(--transition-base); }
+  .facets__group-toggle .icon { transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1); }
 
   .facets__values--rows input {
     appearance: none;
@@ -621,7 +639,7 @@
 
   .facet-drawer .drawer__header {
     position: absolute;
-    inset-block-start: 3.2rem;
+    inset-block-start: 2.2rem;
     inset-inline-end: -1.8rem;
     z-index: 2;
     padding: 0;
@@ -629,9 +647,47 @@
     background: none;
   }
 
-  .facet-drawer .close-filters-drawer { --button-height: 3.7rem; border-radius: 50%; }
+  .facet-drawer .close-filters-drawer {
+    --button-height: 3.7rem;
+    border-radius: 50%;
+    /* Its own layer, so the round clip holds the sliding hover icon. Half the button
+       sits outside the blurred drawer panel, where Chrome can drop the moving copy. */
+    isolation: isolate;
+    transform: translateZ(0);
+  }
 
-  .facet-drawer .drawer__body { padding: var(--space-6); }
+
+  /* Sticky footer: the body scrolls above it, so Clear all and Apply stay in reach. */
+  .facet-drawer .facet-drawer__footer {
+    flex-wrap: nowrap;
+    gap: 1rem;
+    padding: 1.2rem 1.6rem 1.6rem;
+    border-block-start: 1px dashed color-mix(in srgb, var(--color-heading) 25%, transparent);
+    background-color: color-mix(in srgb, var(--color-background) 85%, transparent);
+  }
+  .facet-drawer__footer > .button {
+    flex: 1 1 0;
+    inline-size: auto;
+    min-inline-size: 0;
+  }
+  /* The theme's outline button, drawn in the dark heading colour so it reads on the light drawer. */
+  .facet-drawer__footer > .button--secondary-outline {
+    --color-secondary-button-outline: var(--color-heading);
+    --color-secondary-button-outline-text: var(--color-heading);
+    --color-secondary-button-hover-outline: var(--color-heading);
+    --color-secondary-button-hover-outline-text: var(--color-heading);
+  }
+
+  /* Compact drawer: tighter panels so more filters fit on a phone screen. */
+  .facet-drawer .drawer__body { padding: 1.6rem 1.6rem 2rem; }
+  .facet-drawer .facets__form,
+  .facet-drawer .facets__groups { gap: 1.2rem; }
+  .facet-drawer .facets__group { border-radius: 2rem; }
+  .facet-drawer .facets__summary { padding: 1.4rem 2rem; font-size: 1.6rem; }
+  .facet-drawer .facets__group-content { padding: 1.8rem 2rem 2rem; }
+  .facet-drawer .facets__values--rows { gap: 0.6rem; }
+  .facet-drawer .facets__values--image { gap: 1rem; }
+  .facet-drawer .price-range__head { flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1.2rem; }
 
   .collection-layout .product-grid { gap: var(--product-grid-gap-y, var(--grid-gap-y)) var(--product-grid-gap-x, var(--grid-gap-x)); }
   @media screen and (max-width: 749px) {
@@ -816,7 +872,8 @@
   [dir='rtl'] .collection-banner__crumb-icon { transform: scaleX(-1); }
 
 
-  .collection-banner__links { max-inline-size: 100%; margin-block-start: var(--space-2); }
+  /* The pill row scrolls inside the banner; contain keeps its full width from widening the page. */
+  .collection-banner__links { inline-size: 100%; max-inline-size: 100%; margin-block-start: var(--space-2); contain: inline-size; }
 
   @media screen and (max-width: 749px) {
     .collection-banner--mobile-auto { min-block-size: 0; }
@@ -830,8 +887,6 @@
     .collection-banner__breadcrumbs ol { font-size: 1.4rem; }
   }
 
-  .facets__view button { display: grid; place-items: center; inline-size: 3.6rem; block-size: 3.6rem; color: var(--color-muted-text); }
-  .facets__view button[aria-pressed='true'] { background-color: var(--color-secondary-background); color: var(--color-heading); }
 
   [data-view='list'] { grid-template-columns: minmax(0, 1fr) !important; }
 

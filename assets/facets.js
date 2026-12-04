@@ -20,6 +20,13 @@ export class FacetFilters extends BaseComponent {
 
     this.on(this.refs.form, 'submit', (event) => {
       event.preventDefault();
+
+      const drawer = this.deferred ? this.closest('facet-drawer') : null;
+      if (drawer instanceof FacetDrawer) {
+        drawer.applyAndClose();
+        return;
+      }
+
       this.apply();
     });
 
@@ -35,6 +42,14 @@ export class FacetFilters extends BaseComponent {
   teardown() {
     this.#request?.abort();
     this.#request = null;
+  }
+
+  /**
+   * The drawer's form waits for its Apply button instead of filtering on every change.
+   * @returns {boolean}
+   */
+  get deferred() {
+    return this.hasAttribute('data-deferred');
   }
 
   /** @returns {string} The section id to re-render. */
@@ -206,6 +221,7 @@ export class FacetFilters extends BaseComponent {
     if (!(target instanceof HTMLElement)) return;
 
     if (target.closest('price-range')) return;
+    if (this.deferred) return;
 
     this.apply();
   };
@@ -251,19 +267,32 @@ export class FacetDrawer extends DrawerComponent {
     super.setup();
 
     this.on(this, 'click', (event) => {
-      const apply = event.target instanceof Element ? event.target.closest('[data-apply-filters]') : null;
-      if (!apply) return;
+      const target = event.target instanceof Element ? event.target : null;
+
+      if (target?.closest('[data-drawer-clear]')) {
+        event.preventDefault();
+        this.filters?.clearAll();
+        return;
+      }
+
+      if (!target?.closest('[data-apply-filters]')) return;
 
       event.preventDefault();
       this.applyAndClose();
     });
   }
 
+  /** @returns {FacetFilters|null} The drawer's own filter form, not the sidebar's. */
+  get filters() {
+    const filters = this.querySelector('facet-filters');
+    return filters instanceof FacetFilters ? filters : null;
+  }
+
   /** @returns {Promise<void>} */
   async applyAndClose() {
-    const filters = document.querySelector('facet-filters');
+    const filters = this.filters;
     await this.close();
-    await filters?.apply?.();
+    await filters?.apply();
   }
 }
 
@@ -359,7 +388,10 @@ export class PriceRange extends BaseComponent {
       })
     );
 
-    this.closest('facet-filters')?.apply?.({ focus: false });
+    const filters = this.closest('facet-filters');
+    if (filters instanceof FacetFilters && filters.deferred) return;
+
+    filters?.apply?.({ focus: false });
   }
 
   /**

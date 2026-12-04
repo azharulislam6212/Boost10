@@ -4,7 +4,8 @@
   A promotional tile in the product grid that sells two products together: a
   background image, a heading, both products, benefit cards (child blocks) and
   one button that adds both to the cart. The second promotional tile next to
-  `_collection-banner`.
+  `_collection-banner`. Without an image or products it draws Shopify's
+  placeholders and a disabled button, so the tile still shows while it is being set up.
 {% enddoc %}
 
 {%- liquid
@@ -46,7 +47,6 @@
   endunless
 -%}
 
-{%- if settings.image != blank or product_count > 0 -%}
   <li
     class="grid-banner-item"
     data-grid-banner
@@ -61,14 +61,13 @@
     {{ block.shopify_attributes }}
   >
     <div class="bundle-banner">
-      {%- if settings.image != blank -%}
-        {% render 'image',
-           image: settings.image,
-           alt: '',
-           sizes: '(min-width: 990px) 33vw, (min-width: 750px) 50vw, 100vw',
-           wrapper_class: 'bundle-banner__media',
-           class: 'bundle-banner__image' %}
-      {%- endif -%}
+      {% render 'image',
+         image: settings.image,
+         alt: '',
+         sizes: '(min-width: 990px) 33vw, (min-width: 750px) 50vw, 100vw',
+         wrapper_class: 'bundle-banner__media',
+         class: 'bundle-banner__image',
+         placeholder: 'lifestyle-2' %}
 
       {%- if settings.heading != blank or settings.text != blank -%}
         <div class="bundle-banner__head">
@@ -100,6 +99,24 @@
                    wrapper_class: 'bundle-banner__product-media',
                    class: 'bundle-banner__product-image' %}
               </a>
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- else -%}
+        <ul class="bundle-banner__products" role="list">
+          {%- for key in product_keys -%}
+            {%- unless forloop.first -%}
+              <li class="bundle-banner__plus" aria-hidden="true">{% render 'icon', icon: 'plus', size: 16 %}</li>
+            {%- endunless -%}
+            <li class="bundle-banner__product">
+              <span class="bundle-banner__product-link">
+                {%- capture placeholder_name -%}product-{{ forloop.index }}{%- endcapture -%}
+                {% render 'image',
+                   image: blank,
+                   wrapper_class: 'bundle-banner__product-media',
+                   class: 'bundle-banner__product-image',
+                   placeholder: placeholder_name %}
+              </span>
             </li>
           {%- endfor -%}
         </ul>
@@ -151,10 +168,19 @@
              class: 'bundle-banner__button' %}
         </form>
         <p class="bundle-banner__error" data-quick-add-error role="alert" hidden></p>
+      {%- else -%}
+        <div class="bundle-banner__form">
+          {%- assign placeholder_label = 'products.bundle.add_to_cart' | t -%}
+          {% render 'button',
+             label: placeholder_label,
+             variant: 'secondary',
+             width: 'auto',
+             disabled: true,
+             class: 'bundle-banner__button' %}
+        </div>
       {%- endif -%}
     </div>
   </li>
-{%- endif -%}
 
 {% schema %}
 {
