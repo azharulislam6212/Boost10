@@ -9,6 +9,7 @@
   @param {string} [size] - small | medium | large. Default medium
   @param {boolean} [disabled] - Draws the unavailable cross-out
   @param {string} [size_px]
+  @param {string} [source] - theme | native. Default from Theme settings > Swatches > Swatch type
 
   @example
     {% render 'swatch', value: value, option_name: option.name, option_value: value, size: 'small' %}
@@ -23,36 +24,13 @@
   assign swatch_gradient = blank
   assign swatch_label = blank
 
-  assign entry = option_value.swatch.metaobject
-  if entry != blank
-    if entry.color != blank
-      assign swatch_color = entry.color
-    endif
-    if entry.image != blank
-      assign swatch_image = entry.image | image_url: width: 120
-    endif
-    if entry.label != blank
-      assign swatch_label = entry.label
-    endif
-  endif
-
-  if swatch_color == blank and swatch_image == blank
-    if option_value.swatch.color != blank
-      assign swatch_color = option_value.swatch.color
-    endif
-    if option_value.swatch.image != blank
-      assign swatch_image = option_value.swatch.image | image_url: width: 120
-    endif
-  endif
-
-  if swatch_color == blank and swatch_image == blank
-    assign meta_image = variant.metafields.custom.swatch_image
-    if meta_image != blank
-      assign swatch_image = meta_image | image_url: width: 120
-    endif
-  endif
-
-  if swatch_color == blank and swatch_image == blank and settings.swatch_config != blank
+  comment
+    A line in Theme settings > Swatches > Swatch values wins over Shopify's own
+    swatch, so a merchant can recolour a value without editing the product.
+    Swatch type "Native" ignores those lines.
+  endcomment
+  assign swatch_source = source | default: settings.swatches_type | default: 'theme'
+  if swatch_source != 'native' and settings.swatch_config != blank
     assign lines = settings.swatch_config | newline_to_br | split: '<br />'
 
     for line in lines
@@ -96,6 +74,35 @@
 
       break
     endfor
+  endif
+
+  assign entry = option_value.swatch.metaobject
+  if swatch_color == blank and swatch_image == blank and swatch_gradient == blank and entry != blank
+    if entry.color != blank
+      assign swatch_color = entry.color
+    endif
+    if entry.image != blank
+      assign swatch_image = entry.image | image_url: width: 120
+    endif
+    if entry.label != blank
+      assign swatch_label = entry.label
+    endif
+  endif
+
+  if swatch_color == blank and swatch_image == blank and swatch_gradient == blank
+    if option_value.swatch.color != blank
+      assign swatch_color = option_value.swatch.color
+    endif
+    if option_value.swatch.image != blank
+      assign swatch_image = option_value.swatch.image | image_url: width: 120
+    endif
+  endif
+
+  if swatch_color == blank and swatch_image == blank and swatch_gradient == blank
+    assign meta_image = variant.metafields.custom.swatch_image
+    if meta_image != blank
+      assign swatch_image = meta_image | image_url: width: 120
+    endif
   endif
 
   assign fallback = settings.swatch_fallback | default: 'variant-image'

@@ -4,6 +4,7 @@
   @param {object} results - The collection or search result set being filtered.
   @param {string} [context] - sidebar | drawer | horizontal. Default sidebar.
   @param {object} [filter] - Render this one group only. Used by a per-group layout.
+  @param {string} [icon_list] - Comma-separated filter names shown as an icon list. A filter matches when its label contains a name.
 
   @example
     {% render 'facets-guard', results: collection, context: 'sidebar' %}
@@ -16,6 +17,7 @@
   assign layout = context | default: 'sidebar'
 
   assign filters_to_render = results.filters
+  assign icon_list_names = icon_list | default: '' | downcase | split: ','
 
   assign wrap_in_details = true
   if layout == 'horizontal'
@@ -125,13 +127,43 @@
         {%- else -%}
           {%- assign visible_values = 0 -%}
           {%- liquid
+            comment
+              Colour filters draw swatches, whether Shopify shows them as swatches or as text,
+              so Theme settings > Swatches colours them too (see snippets/swatch.liquid).
+              Filters named in the Filters block's "Icon list" show as rows with a round icon;
+              the rest show as pills, with an icon when Theme settings > Icons has one.
+            endcomment
+            assign filter_key = f.label | downcase
+            assign is_colour = false
+            if f.presentation == 'swatch'
+              assign is_colour = true
+            elsif filter_key contains 'color' or filter_key contains 'colour'
+              assign is_colour = true
+            elsif f.param_name contains '.option.color' or f.param_name contains '.option.colour'
+              assign is_colour = true
+            endif
+
+            assign is_icon_list = false
+            for list_name in icon_list_names
+              assign list_key = list_name | strip
+              if list_key != blank and filter_key contains list_key
+                assign is_icon_list = true
+                break
+              endif
+            endfor
+
             assign value_style = 'pills'
             if f.param_name contains 'availability' or f.type == 'boolean'
               assign value_style = 'rows'
-            elsif f.presentation == 'image'
-              assign value_style = 'image'
-            elsif f.presentation == 'swatch'
+            elsif is_colour
               assign value_style = 'swatch'
+            elsif is_icon_list
+              assign value_style = 'image'
+            endif
+
+            assign icon_size = 16
+            if value_style == 'image'
+              assign icon_size = 15
             endif
           -%}
           <ul class="facets__values facets__values--{{ f.presentation | default: 'text' }} facets__values--{{ value_style }}" role="list">
@@ -149,20 +181,22 @@
                     {% if value.count == 0 and value.active == false %}disabled{% endif %}
                   >
 
-                  {%- case f.presentation -%}
+                  {%- case value_style -%}
                     {%- when 'swatch' -%}
                       {% render 'swatch',
                          value: value.label,
                          option_name: f.label,
                          option_value: value,
                          size: 'small' %}
-                    {%- when 'image' -%}
-                      {%- if value.image != blank -%}
-                        {{
-                          value.image
-                          | image_url: width: 80
-                          | image_tag: class: 'facets__value-image', alt: '', width: 40, height: 40, loading: 'lazy'
-                        }}
+                    {%- when 'image', 'pills' -%}
+                      {%- capture value_icon -%}
+                        {% render 'value-icon', value: value.label, image: value.image, size: icon_size %}
+                      {%- endcapture -%}
+                      {%- assign value_icon = value_icon | strip -%}
+                      {%- if value_icon != blank -%}
+                        <span class="facets__value-icon" aria-hidden="true">{{ value_icon }}</span>
+                      {%- elsif value_style == 'image' -%}
+                        <span class="facets__value-icon" aria-hidden="true"></span>
                       {%- endif -%}
                   {%- endcase -%}
 

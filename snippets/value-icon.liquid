@@ -1,0 +1,81 @@
+{% doc %}
+  The icon for one filter or option value, such as a goal or a flavour.
+  A line in Theme settings > Icons > Value icons wins; without one, Shopify's own
+  image for the value is used (a filter set to show images). Outputs nothing
+  when neither has an icon, unless a fallback is given.
+
+  A line is `Name: icon`, where icon is a theme icon name (see icon-goal and icon)
+  or a file uploaded in Content > Files, e.g. `Mango: mango.svg`.
+
+  @param {string} value - The value's label, e.g. "Mango"
+  @param {object} [image] - Shopify's image for the value, e.g. a filter value's `image`
+  @param {number} [size] - Pixel size. Default 16
+  @param {string} [fallback] - Theme icon name to draw when nothing matches
+
+  @example
+    {% render 'value-icon', value: value.label, image: value.image, size: 16 %}
+{% enddoc %}
+
+{%- liquid
+  assign resolved_size = size | default: 16
+  assign normalized = value | strip | downcase
+  assign icon_name = blank
+  assign icon_file = blank
+
+  if settings.value_icons != blank and normalized != blank
+    assign lines = settings.value_icons | newline_to_br | split: '<br />'
+
+    for line in lines
+      assign raw = line | strip
+      if raw == blank
+        continue
+      endif
+
+      assign separator = '='
+      if raw contains ':'
+        assign separator = ':'
+      endif
+
+      assign pair = raw | split: separator
+      if pair.size < 2
+        continue
+      endif
+
+      assign entry_name = pair[0] | strip | downcase
+      if entry_name != normalized
+        continue
+      endif
+
+      assign entry_value = raw | remove_first: pair[0] | remove_first: separator | strip
+      if entry_value contains '.'
+        assign icon_file = entry_value | file_url
+      elsif entry_value != blank
+        assign icon_name = entry_value | downcase
+      endif
+
+      break
+    endfor
+  endif
+-%}
+
+{%- if icon_name != blank -%}
+  {% render 'icon-goal', icon: icon_name, size: resolved_size %}
+{%- elsif icon_file != blank -%}
+  <img
+    class="value-icon"
+    src="{{ icon_file }}"
+    alt=""
+    width="{{ resolved_size }}"
+    height="{{ resolved_size }}"
+    loading="lazy"
+  >
+{%- elsif image != blank -%}
+  {%- assign image_width = resolved_size | times: 3 -%}
+  {{
+    image
+    | image_url: width: image_width
+    | image_tag: class: 'value-icon', alt: '', width: resolved_size, height: resolved_size, loading: 'lazy'
+  }}
+{%- elsif fallback != blank -%}
+  {% render 'icon-goal', icon: fallback, size: resolved_size %}
+{%- endif -%}

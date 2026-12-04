@@ -519,10 +519,17 @@ export class CartDrawer extends DrawerComponent {
 
     try {
       const data = new FormData(form);
-      await cart.addItem({
-        id: Number(data.get('id')),
-        quantity: Number(data.get('quantity') || 1)
-      });
+      const ids = data.getAll('items[][id]');
+      if (ids.length) {
+        // A bundle form posts several lines at once, like Shopify's own items[] form fields.
+        const quantities = data.getAll('items[][quantity]');
+        await cart.addItem(ids.map((id, index) => ({ id: Number(id), quantity: Number(quantities[index] || 1) })));
+      } else {
+        await cart.addItem({
+          id: Number(data.get('id')),
+          quantity: Number(data.get('quantity') || 1)
+        });
+      }
     } catch (failure) {
       if (failure?.name === 'AbortError' || !error) return;
 
