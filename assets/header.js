@@ -55,7 +55,10 @@ export class NavMenu extends BaseComponent {
 
       const link = /** @type {Element|null} */ (event.target)?.closest?.('a[href]');
       if (link && summary.contains(link)) {
-        if (details.dataset.state === 'open' || !window.matchMedia('(hover: none)').matches) return;
+        const opensOnHover =
+          !window.matchMedia('(hover: none)').matches &&
+          (details.dataset.kind === 'sub' || this.dataset.trigger !== 'click');
+        if (details.dataset.state === 'open' || opensOnHover) return;
         event.preventDefault();
         this.open(details);
         return;
@@ -211,6 +214,18 @@ export class NavMenu extends BaseComponent {
     if (link.dataset.current) summary.dataset.current = link.dataset.current;
 
     const href = link.getAttribute('href');
+    const label = summary.querySelector('.nav__label');
+
+    if (href && href !== '#' && label) {
+      const anchor = document.createElement('a');
+      anchor.className = 'nav__label nav__label--link';
+      anchor.href = href;
+      const current = link.getAttribute('aria-current');
+      if (current) anchor.setAttribute('aria-current', current);
+      anchor.append(...label.childNodes);
+      label.replaceWith(anchor);
+      summary.tabIndex = -1;
+    }
     const inner = panel.querySelector('.nav__panel-inner');
 
     if (href && href !== '#' && inner && !inner.querySelector('.nav__panel-jump')) {
@@ -321,17 +336,22 @@ export class NavMenu extends BaseComponent {
 
     if (triggerLink) {
       const details = /** @type {HTMLDetailsElement|null} */ (trigger.closest('[data-nav-details]'));
+      const isSub = details?.dataset.kind === 'sub';
       const forward = isRTL() ? 'ArrowLeft' : 'ArrowRight';
-      if (!details || (event.key !== 'ArrowDown' && event.key !== forward)) return;
+      const opens = event.key === 'ArrowDown' || (isSub && event.key === forward);
 
-      event.preventDefault();
-      this.#clearHover();
-      this.open(details);
-      this.#focusFirstLink(details);
-      return;
+      if (details && opens) {
+        event.preventDefault();
+        this.#clearHover();
+        this.open(details);
+        this.#focusFirstLink(details);
+        return;
+      }
+
+      if (isSub || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
     }
 
-    if (trigger && (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown')) {
+    if (trigger && !triggerLink && (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown')) {
       const details = /** @type {HTMLDetailsElement|null} */ (trigger.closest('[data-nav-details]'));
       if (!details) return;
 
@@ -363,7 +383,8 @@ export class NavMenu extends BaseComponent {
 
     event.preventDefault();
     const step = event.key === 'ArrowRight' ? 1 : -1;
-    stops[(current + step + stops.length) % stops.length]?.focus({ preventScroll: true });
+    const next = stops[(current + step + stops.length) % stops.length];
+    /** @type {HTMLElement|null} */ (next?.querySelector(':scope > a[href]') ?? next)?.focus({ preventScroll: true });
   }
 
   /** @param {HTMLDetailsElement} details */
