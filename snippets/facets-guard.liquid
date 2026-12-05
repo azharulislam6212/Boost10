@@ -4,7 +4,11 @@
   @param {object} results - The collection or search result set being filtered.
   @param {string} [context] - sidebar | drawer | horizontal. Default sidebar.
   @param {object} [filter] - Render this one group only. Used by a per-group layout.
-  @param {string} [icon_list] - Comma-separated filter names shown as an icon list. A filter matches when its label contains a name.
+  @param {string} [pill_list] - Comma-separated filter names shown as pills. Default "size, flavor, flavour".
+  @param {string} [no_icon_list] - Comma-separated filter names drawn without value icons. Default "size".
+  @param {string} [swatch_list] - Comma-separated filter names shown as colour swatches. Default "color, colour".
+  @param {boolean} [swatch_tooltip] - Show the value's name above a swatch on hover. Default true
+  @param {number} [values_limit] - Values shown before "Show more". 0 shows them all. Default 10
 
   @example
     {% render 'facets-guard', results: collection, context: 'sidebar' %}
@@ -17,7 +21,16 @@
   assign layout = context | default: 'sidebar'
 
   assign filters_to_render = results.filters
-  assign icon_list_names = icon_list | default: '' | downcase | split: ','
+  assign pill_list_names = pill_list | default: 'size, flavor, flavour' | downcase | split: ','
+  assign no_icon_names = no_icon_list | default: 'size' | downcase | split: ','
+  assign swatch_list_names = swatch_list | default: 'color, colour' | downcase | split: ','
+
+  assign limit = values_limit | default: 10 | plus: 0
+
+  assign show_swatch_tooltip = true
+  if swatch_tooltip == false
+    assign show_swatch_tooltip = false
+  endif
 
   assign wrap_in_details = true
   if layout == 'horizontal'
@@ -130,50 +143,84 @@
           {%- assign visible_values = 0 -%}
           {%- liquid
             comment
-              Colour filters draw swatches, whether Shopify shows them as swatches or as text,
-              so Theme settings > Swatches colours them too (see snippets/swatch.liquid).
-              Filters named in the Filters block's "Icon list" show as rows with a round icon;
-              the rest show as pills, with an icon when Theme settings > Icons has one.
+              Filters named in the Filters block's "Swatch filters" draw colour swatches, whatever
+              Shopify's own presentation is, so Theme settings > Swatches colours them too
+              (see snippets/swatch.liquid). Filters named in "Pill filters", such as Size or Flavor,
+              show as pills. Every other filter shows as a list with a round icon. Pills and the
+              list take their icons from Theme settings > Icons > Value icons.
             endcomment
             assign filter_key = f.label | downcase
             assign is_colour = false
-            if f.presentation == 'swatch'
-              assign is_colour = true
-            elsif filter_key contains 'color' or filter_key contains 'colour'
-              assign is_colour = true
-            elsif f.param_name contains '.option.color' or f.param_name contains '.option.colour'
-              assign is_colour = true
-            endif
-
-            assign is_icon_list = false
-            for list_name in icon_list_names
+            for list_name in swatch_list_names
               assign list_key = list_name | strip
               if list_key != blank and filter_key contains list_key
-                assign is_icon_list = true
+                assign is_colour = true
                 break
               endif
             endfor
 
-            assign value_style = 'pills'
-            if f.param_name contains 'availability' or f.type == 'boolean'
-              assign value_style = 'rows'
-            elsif is_colour
+            assign is_pill = false
+            for list_name in pill_list_names
+              assign list_key = list_name | strip
+              if list_key != blank and filter_key contains list_key
+                assign is_pill = true
+                break
+              endif
+            endfor
+
+            assign show_icons = true
+            for list_name in no_icon_names
+              assign list_key = list_name | strip
+              if list_key != blank and filter_key contains list_key
+                assign show_icons = false
+                break
+              endif
+            endfor
+
+            assign value_style = 'image'
+            if is_colour
               assign value_style = 'swatch'
-            elsif is_icon_list
-              assign value_style = 'image'
+            elsif is_pill
+              assign value_style = 'pills'
             endif
 
             assign icon_size = 16
             if value_style == 'image'
               assign icon_size = 15
             endif
+
+            assign value_total = 0
+            assign starts_open = false
+            for value in f.values
+              assign value_prefix = value.value | slice: 0, 2
+              if value_prefix == '__'
+                continue
+              endif
+              assign value_total = value_total | plus: 1
+              if limit > 0 and value_total > limit and value.active
+                assign starts_open = true
+              endif
+            endfor
+
+            assign has_more = false
+            if limit > 0 and value_total > limit
+              assign has_more = true
+            endif
           -%}
-          <ul class="facets__values facets__values--{{ f.presentation | default: 'text' }} facets__values--{{ value_style }}" role="list">
+          <ul
+            class="facets__values facets__values--{{ value_style }}"
+            data-presentation="{{ f.presentation | default: 'text' }}"
+            {% if has_more %}data-facet-list{% if starts_open %} data-expanded{% endif %}{% endif %}
+            role="list"
+          >
             {%- for value in f.values -%}
               {%- assign value_prefix = value.value | slice: 0, 2 -%}
               {%- if value_prefix == '__' -%}{%- continue -%}{%- endif -%}
               {%- assign visible_values = visible_values | plus: 1 -%}
-              <li class="facets__value">
+              <li
+                class="facets__value"
+                {% if has_more and visible_values > limit %}data-facet-extra{% unless starts_open %} hidden{% endunless %}{% endif %}
+              >
                 <label class="facets__checkbox">
                   <input
                     type="checkbox"
@@ -190,25 +237,47 @@
                          option_name: f.label,
                          option_value: value,
                          size: 'small' %}
+                      {%- if show_swatch_tooltip -%}
+                        <span class="facets__value-tooltip" aria-hidden="true">{{ value.label | escape }}</span>
+                      {%- endif -%}
                     {%- when 'image', 'pills' -%}
-                      {%- capture value_icon -%}
-                        {% render 'value-icon', value: value.label, image: value.image, size: icon_size %}
-                      {%- endcapture -%}
-                      {%- assign value_icon = value_icon | strip -%}
+                      {%- assign value_icon = '' -%}
+                      {%- if show_icons -%}
+                        {%- capture value_icon -%}
+                          {% render 'value-icon', value: value.label, image: value.image, size: icon_size %}
+                        {%- endcapture -%}
+                        {%- assign value_icon = value_icon | strip -%}
+                      {%- endif -%}
                       {%- if value_icon != blank -%}
                         <span class="facets__value-icon" aria-hidden="true">{{ value_icon }}</span>
-                      {%- elsif value_style == 'image' -%}
-                        <span class="facets__value-icon" aria-hidden="true"></span>
                       {%- endif -%}
                   {%- endcase -%}
 
                   <span class="facets__value-label">{{ value.label | escape }}</span>
                   <span class="facets__value-check" aria-hidden="true">{% render 'icon', icon: 'check', size: 8 %}</span>
-                  <span class="facets__value-count">({{ value.count }})</span>
+                  <span class="facets__value-count">{{ value.count }}</span>
                 </label>
               </li>
             {%- endfor -%}
           </ul>
+
+          {%- if has_more -%}
+            {%- liquid
+              assign more_label = 'general.actions.show_more' | t
+              assign less_label = 'general.actions.show_less' | t
+            -%}
+            <button
+              type="button"
+              class="facets__more"
+              data-facet-more
+              aria-expanded="{{ starts_open }}"
+              data-label-more="{{ more_label | escape }}"
+              data-label-less="{{ less_label | escape }}"
+            >
+              <span class="facets__more-icon" aria-hidden="true"></span>
+              <span data-facet-more-label>{% if starts_open %}{{ less_label }}{% else %}{{ more_label }}{% endif %}</span>
+            </button>
+          {%- endif -%}
       {%- endcase -%}
       </div>
     {%- endcapture -%}

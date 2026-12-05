@@ -5,7 +5,78 @@ import { DrawerComponent } from '@theme/dialog';
 import { EVENTS, filterUpdateDetail } from '@theme/events';
 import { fetchSection } from '@theme/section-renderer';
 import { morph } from '@theme/morph';
+import { motionEnabled } from '@theme/motion-engine';
 import { announce, announceUrgent, clamp, debounce, formatMoney, themeString } from '@theme/utilities';
+
+/** @type {Map<string, boolean>} */
+const openLists = new Map();
+
+const LIST_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+/** @param {HTMLElement} list */
+function listKey(list) {
+  return /** @type {HTMLElement|null} */ (list.closest('[data-morph-key]'))?.dataset.morphKey || '';
+}
+
+/**
+ * @param {HTMLElement} list
+ * @param {boolean} expand
+ * @param {boolean} [animate=true]
+ */
+function setListOpen(list, expand, animate = true) {
+  const extras = /** @type {HTMLElement[]} */ ([...list.querySelectorAll(':scope > [data-facet-extra]')]);
+  const button = list.parentElement?.querySelector(':scope > [data-facet-more]');
+
+  const from = list.getBoundingClientRect().height;
+  list.getAnimations().forEach((running) => running.cancel());
+  for (const item of extras) item.getAnimations().forEach((running) => running.cancel());
+
+  list.toggleAttribute('data-expanded', expand);
+  if (button instanceof HTMLElement) {
+    button.setAttribute('aria-expanded', String(expand));
+    const label = button.querySelector('[data-facet-more-label]');
+    const text = expand ? button.dataset.labelLess : button.dataset.labelMore;
+    if (label && text) label.textContent = text;
+  }
+
+  for (const item of extras) item.hidden = !expand;
+  if (!animate || !motionEnabled()) return;
+
+  const to = list.getBoundingClientRect().height;
+  if (from === to) return;
+
+  if (!expand) for (const item of extras) item.hidden = false;
+
+  list.style.overflow = 'hidden';
+  const motion = list.animate({ height: [`${from}px`, `${to}px`] }, { duration: 460, easing: LIST_EASE });
+
+  if (expand) {
+    extras.forEach((item, index) => {
+      item.animate(
+        { opacity: [0, 1], transform: ['translateY(0.6rem)', 'none'] },
+        { duration: 360, delay: Math.min(index, 8) * 30, easing: LIST_EASE, fill: 'backwards' }
+      );
+    });
+  }
+
+  motion.finished
+    .then(() => {
+      if (!expand) for (const item of extras) item.hidden = true;
+    })
+    .catch(() => {})
+    .finally(() => {
+      if (!list.getAnimations().length) list.style.overflow = '';
+    });
+}
+
+/** @param {ParentNode|null} root */
+function restoreLists(root) {
+  if (!root) return;
+  for (const list of root.querySelectorAll('[data-facet-list]')) {
+    const open = openLists.get(listKey(/** @type {HTMLElement} */ (list)));
+    if (open !== undefined) setListOpen(/** @type {HTMLElement} */ (list), open, false);
+  }
+}
 
 export class FacetFilters extends BaseComponent {
   static requiredRefs = ['form'];
@@ -31,6 +102,19 @@ export class FacetFilters extends BaseComponent {
     });
 
     this.on(this.refs.form, 'change', this.#onChange);
+
+    this.on(this.refs.form, 'click', (event) => {
+      const button = event.target instanceof Element ? event.target.closest('[data-facet-more]') : null;
+      const list = button?.parentElement?.querySelector(':scope > [data-facet-list]');
+      if (!(list instanceof HTMLElement)) return;
+
+      event.preventDefault();
+      const expand = !list.hasAttribute('data-expanded');
+      openLists.set(listKey(list), expand);
+      setListOpen(list, expand);
+    });
+
+    restoreLists(this.refs.form);
 
     this.on(this.closest('results-list') || this, 'click', this.#onClick);
 
@@ -200,6 +284,9 @@ export class FacetFilters extends BaseComponent {
 
     const drawer = document.querySelector('facet-drawer [data-ref="form"]');
     if (drawer && nextForm && drawer !== this.refs.form) morph(drawer, nextForm.cloneNode(true));
+
+    restoreLists(this.refs.form);
+    if (drawer !== this.refs.form) restoreLists(drawer);
   }
 
   #syncActiveCount() {

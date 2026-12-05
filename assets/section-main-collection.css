@@ -180,11 +180,17 @@
   }
   .collection-filters__sidebar { display: none; }
   @media screen and (min-width: 990px) {
+    .collection-layout > .collection-filters--sidebar { align-self: stretch; }
     .collection-filters__sidebar {
       display: block;
       position: sticky;
       inset-block-start: calc(var(--header-height, 0px) + var(--space-4));
+      max-block-size: calc(100dvh - var(--header-height, 0px) - var(--space-4) * 2);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
     }
+    .collection-filters__sidebar::-webkit-scrollbar { display: none; }
   }
   .collection-toolbar {
     display: flex;
@@ -334,6 +340,7 @@
   .collection-filters .facets__group[open] > .facets__summary .facets__group-toggle .icon { transform: none; }
   .collection-filters .facets__group:is(:not([open]), [data-closing]) > .facets__summary .facets__group-toggle .icon { transform: rotate(-90deg); }
   .collection-filters .facets__group-content { padding: var(--space-8) var(--space-6) var(--space-6); }
+  .collection-filters .facets__group-content:has(> :is(.facets__values--swatch, .facets__values--pills, .facets__values--image)) { padding-block-start: var(--space-7); }
   .facet-drawer .facets__group-content { padding-inline: var(--space-7); }
   .collection-filters .facets__value-count { display: none; }
   .facets__values--rows { display: grid; gap: 0.9rem; margin: 0; padding: 0; list-style: none; }
@@ -349,7 +356,7 @@
   .facets__values--rows input:checked ~ .facets__value-label { font-weight: 700; }
   .facets__values--rows input:disabled ~ .facets__value-label { opacity: 0.45; }
   .facets__values--rows .facets__value-check { display: none; }
-  .facets__values--image { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+  .facets__values.facets__values--image { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
   .facets__values--image .facets__checkbox {
     position: relative;
     display: flex;
@@ -394,11 +401,73 @@
   }
   .facets__values--image input:checked ~ .facets__value-check { display: grid; }
   .facets__values--image input:focus-visible ~ .facets__value-icon { outline: var(--focus-ring); }
-  .facets__values--pills {
+  .facets__values--image .facets__checkbox:has(input:disabled) { opacity: 0.45; cursor: not-allowed; }
+  .collection-filters .facets__values--image .facets__value-count {
+    display: inline;
+    flex: none;
+    margin-inline-start: auto;
+    font-size: 1.2rem;
+    color: color-mix(in srgb, var(--color-heading) 60%, transparent);
+  }
+  .facets__values--image .facets__checkbox:not(:has(> .facets__value-icon)) .facets__value-check {
+    position: static;
+    flex: none;
+  }
+
+  .facets__more {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-4);
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 1.4rem;
+    font-weight: 500;
+    color: var(--color-heading);
+    cursor: pointer;
+  }
+  .facets__more [data-facet-more-label] {
+    background: linear-gradient(currentColor, currentColor) left bottom / 100% 1px no-repeat;
+    transition: background-size var(--transition-base);
+  }
+  [dir='rtl'] .facets__more [data-facet-more-label] { background-position: right bottom; }
+  @media (hover: hover) {
+    .facets__more:hover [data-facet-more-label] { background-size: 0 1px; }
+  }
+  .facets__more:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  .facets__more-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 1.8rem;
+    block-size: 1.8rem;
+    border-radius: 50%;
+    background-color: var(--color-accent);
+  }
+  .facets__more-icon::before,
+  .facets__more-icon::after {
+    content: '';
+    grid-area: 1 / 1;
+    inline-size: 0.8rem;
+    block-size: 1.5px;
+    border-radius: 1px;
+    background-color: var(--color-heading);
+    transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .facets__more-icon::after { transform: rotate(90deg); }
+  .facets__more[aria-expanded='true'] .facets__more-icon::after { transform: rotate(0deg); }
+  @media (prefers-reduced-motion: reduce) {
+    .facets__more-icon::before,
+    .facets__more-icon::after,
+    .facets__more [data-facet-more-label] { transition: none; }
+  }
+  .facets__values.facets__values--pills {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 0.9rem var(--space-2);
+    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -408,7 +477,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    min-block-size: 3.6rem;
+    min-block-size: 3.7rem;
     padding-inline: var(--space-4);
     border: 1px dashed color-mix(in srgb, var(--color-heading) 40%, transparent);
     border-radius: 99rem;
@@ -441,7 +510,7 @@
     color: var(--color-heading);
   }
   .facets__values--pills .facets__checkbox:has(input:checked) .facets__value-check { display: grid; }
-  .facets__values--swatch {
+  .facets__values.facets__values--swatch {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
@@ -450,19 +519,34 @@
     padding: 0.4rem;
     list-style: none;
   }
-  .facets__values--swatch .facets__checkbox { position: relative; }
+  .facets__values--swatch .facets__checkbox { position: relative; display: grid; place-items: center; gap: 0; }
   .facets__values--swatch input { position: absolute; opacity: 0; pointer-events: none; }
   .facets__values--swatch .facets__value-label { position: absolute; clip: rect(0 0 0 0); inline-size: 1px; block-size: 1px; overflow: hidden; }
   .facets__values--swatch .swatch {
     --swatch-size: 3.7rem;
-    outline: 1px dotted var(--color-heading);
-    outline-offset: 0.3rem;
+    --swatch-border-width: 0;
+    position: relative;
+    overflow: visible;
   }
-  .facets__values--swatch input:checked ~ .swatch {
-    outline-color: var(--swatch-color, var(--color-heading));
-    box-shadow: none;
+  .facets__values--swatch .swatch--text {
+    inline-size: var(--swatch-size);
+    min-inline-size: 0;
+    padding: 0;
+    font-size: 0;
+    color: transparent;
   }
-  .facets__values--swatch input:focus-visible ~ .swatch { outline: var(--focus-ring); }
+  .facets__values--swatch .swatch::before {
+    content: '';
+    position: absolute;
+    inset: -0.4rem;
+    border: 1px solid var(--swatch-color, var(--color-heading));
+    border-radius: inherit;
+    -webkit-mask: repeating-conic-gradient(#000 0 6.4286deg, transparent 0 12.8571deg);
+    mask: repeating-conic-gradient(#000 0 6.4286deg, transparent 0 12.8571deg);
+    pointer-events: none;
+  }
+  .facets__values--swatch input:checked ~ .swatch { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08); }
+  .facets__values--swatch input:focus-visible ~ .swatch { outline: var(--focus-ring); outline-offset: 0.6rem; }
   .facets__values--swatch input:disabled ~ .swatch { opacity: 0.45; }
   .facets__values--swatch .facets__value-check {
     position: absolute;
@@ -477,6 +561,37 @@
     color: var(--color-heading);
   }
   .facets__values--swatch input:checked ~ .facets__value-check { display: grid; }
+  .facets__value-tooltip {
+    position: absolute;
+    inset-block-end: calc(100% + 0.8rem);
+    inset-inline-start: 50%;
+    z-index: 2;
+    padding: 0.4rem 0.8rem;
+    border-radius: var(--radius-badge, 4px);
+    background-color: var(--color-heading);
+    color: var(--color-background);
+    font-size: 1.1rem;
+    line-height: 1.4;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, 0.4rem);
+    transition:
+      opacity var(--transition-fast, 150ms ease),
+      transform var(--transition-fast, 150ms ease),
+      visibility 0s linear 150ms;
+  }
+  [dir='rtl'] .facets__value-tooltip { transform: translate(50%, 0.4rem); }
+  .facets__values--swatch input:focus-visible ~ .facets__value-tooltip { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+  [dir='rtl'] .facets__values--swatch input:focus-visible ~ .facets__value-tooltip { transform: translate(50%, 0); }
+  @media (hover: hover) {
+    .facets__values--swatch .facets__checkbox:hover .facets__value-tooltip { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+    [dir='rtl'] .facets__values--swatch .facets__checkbox:hover .facets__value-tooltip { transform: translate(50%, 0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .facets__value-tooltip { transition: none; }
+  }
   .price-range__head {
     display: flex;
     align-items: center;

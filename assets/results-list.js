@@ -159,10 +159,12 @@ update(html, { focus = true, scroll = false } = {}) {
     this.#setLoading(true);
 
     try {
+      const scrolled = this.#scrollIntoView();
       const html = await this.#fetch(url);
+      await scrolled;
       if (push) window.history.pushState({ results: true }, '', url);
 
-      return this.update(html, { focus: true, scroll: true });
+      return this.update(html, { focus: true });
     } catch (error) {
       if (error?.name === 'AbortError') return false;
 
@@ -464,18 +466,47 @@ update(html, { focus = true, scroll = false } = {}) {
     (focusable || first).focus({ preventScroll: true });
   }
 
+  /** @returns {Promise<void>} */
   #scrollIntoView() {
-    const scrollbar = document.querySelector('smooth-scrollbar');
-    const header = document.querySelector('sticky-header');
+    const scrollbar = /** @type {any} */ (document.querySelector('smooth-scrollbar'));
+    const header = /** @type {any} */ (document.querySelector('sticky-header'));
     const offset = -(header?.height ?? 0) - 24;
+
+    const top = Math.max(0, this.getBoundingClientRect().top + window.scrollY + offset);
+    if (Math.abs(window.scrollY - top) < 2) return Promise.resolve();
 
     if (scrollbar?.scrollTo) {
       scrollbar.scrollTo(this, { offset });
-      return;
+    } else {
+      window.scrollTo({ top, behavior: 'smooth' });
     }
 
-    const top = this.getBoundingClientRect().top + window.scrollY + offset;
-    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    return new Promise((resolve) => {
+      const started = performance.now();
+      let last = window.scrollY;
+      let still = 0;
+      let moved = false;
+
+      const check = () => {
+        const now = window.scrollY;
+        const elapsed = performance.now() - started;
+        if (Math.abs(now - last) >= 0.5) {
+          moved = true;
+          still = 0;
+        } else {
+          still += 1;
+        }
+        last = now;
+
+        if ((moved && still >= 3) || (!moved && elapsed > 300) || elapsed > 1200) {
+          resolve();
+          return;
+        }
+        requestAnimationFrame(check);
+      };
+
+      requestAnimationFrame(check);
+    });
   }
 
   /** @param {string} message */
