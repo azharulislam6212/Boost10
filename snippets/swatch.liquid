@@ -25,12 +25,12 @@
   assign swatch_label = blank
 
   comment
-    A line in Theme settings > Swatches > Swatch values wins over Shopify's own
-    swatch, so a merchant can recolour a value without editing the product.
-    Swatch type "Native" ignores those lines.
+    Swatch type "Native" uses Shopify's own swatch, then the value's name as a CSS
+    colour. Swatch type "Theme" uses the lines in Theme settings > Swatches >
+    Swatch values, then the value's name as a CSS colour.
   endcomment
-  assign swatch_source = source | default: settings.swatches_type | default: 'theme'
-  if swatch_source != 'native' and settings.swatch_config != blank
+  assign swatch_source = source | default: settings.swatches_type | default: 'native'
+  if swatch_source == 'theme' and settings.swatch_config != blank
     assign lines = settings.swatch_config | newline_to_br | split: '<br />'
 
     for line in lines
@@ -56,8 +56,41 @@
 
       assign entry_value = raw | remove_first: pair[0] | remove_first: separator | strip
 
+      assign is_multi = false
+      unless entry_value contains '('
+        if entry_value contains '/' or entry_value contains ','
+          assign is_multi = true
+        endif
+      endunless
+
       if entry_value contains 'gradient('
         assign swatch_gradient = entry_value
+      elsif is_multi
+        assign tone_list = entry_value | replace: ',', '/' | split: '/'
+        assign tones = ''
+        for tone in tone_list
+          assign tone_value = tone | strip
+          if tone_value != blank
+            assign tones = tones | append: tone_value | append: '/'
+          endif
+        endfor
+        assign tones = tones | split: '/'
+
+        if tones.size == 1
+          assign swatch_color = tones[0]
+        elsif tones.size == 2
+          assign swatch_color = tones[0]
+          assign swatch_color_secondary = tones[1]
+        elsif tones.size > 2
+          assign swatch_color = tones[0]
+          assign stops = ''
+          for tone in tones
+            assign stop_from = forloop.index0 | times: 100.0 | divided_by: tones.size | round: 2
+            assign stop_to = forloop.index | times: 100.0 | divided_by: tones.size | round: 2
+            assign stops = stops | append: ', ' | append: tone | append: ' ' | append: stop_from | append: '% ' | append: stop_to | append: '%'
+          endfor
+          assign swatch_gradient = 'linear-gradient(135deg' | append: stops | append: ')'
+        endif
       elsif entry_value contains '#' or entry_value contains 'rgb'
         assign tones = entry_value | split: '/'
         if tones.size > 1
@@ -67,7 +100,10 @@
           assign swatch_color = entry_value
         endif
       elsif entry_value contains '.'
-        assign swatch_image = entry_value | file_url
+        assign file_image = images[entry_value]
+        if file_image != blank
+          assign swatch_image = file_image | image_url: width: 120
+        endif
       else
         assign swatch_color = entry_value
       endif
@@ -77,7 +113,7 @@
   endif
 
   assign entry = option_value.swatch.metaobject
-  if swatch_color == blank and swatch_image == blank and swatch_gradient == blank and entry != blank
+  if swatch_source == 'native' and entry != blank
     if entry.color != blank
       assign swatch_color = entry.color
     endif
@@ -89,7 +125,7 @@
     endif
   endif
 
-  if swatch_color == blank and swatch_image == blank and swatch_gradient == blank
+  if swatch_source == 'native' and swatch_color == blank and swatch_image == blank
     if option_value.swatch.color != blank
       assign swatch_color = option_value.swatch.color
     endif
@@ -98,7 +134,7 @@
     endif
   endif
 
-  if swatch_color == blank and swatch_gradient == blank and swatch_source != 'none'
+  if swatch_source != 'none' and swatch_color == blank and swatch_image == blank and swatch_gradient == blank
     assign css_name = normalized | remove: ' ' | remove: '-' | remove: '_'
     assign css_lookup = ',' | append: css_name | append: ','
     assign css_names = ',aliceblue,antiquewhite,aqua,aquamarine,azure,beige,bisque,black,blanchedalmond,blue,blueviolet,brown,burlywood,cadetblue,chartreuse,chocolate,coral,cornflowerblue,cornsilk,crimson,cyan,darkblue,darkcyan,darkgoldenrod,darkgray,darkgreen,darkgrey,darkkhaki,darkmagenta,darkolivegreen,darkorange,darkorchid,darkred,darksalmon,darkseagreen,darkslateblue,darkslategray,darkslategrey,darkturquoise,darkviolet,deeppink,deepskyblue,dimgray,dimgrey,dodgerblue,firebrick,floralwhite,forestgreen,fuchsia,gainsboro,ghostwhite,gold,goldenrod,gray,green,greenyellow,grey,honeydew,hotpink,indianred,indigo,ivory,khaki,lavender,lavenderblush,lawngreen,lemonchiffon,lightblue,lightcoral,lightcyan,lightgoldenrodyellow,lightgray,lightgreen,lightgrey,lightpink,lightsalmon,lightseagreen,lightskyblue,lightslategray,lightslategrey,lightsteelblue,lightyellow,lime,limegreen,linen,magenta,maroon,mediumaquamarine,mediumblue,mediumorchid,mediumpurple,mediumseagreen,mediumslateblue,mediumspringgreen,mediumturquoise,mediumvioletred,midnightblue,mintcream,mistyrose,moccasin,navajowhite,navy,oldlace,olive,olivedrab,orange,orangered,orchid,palegoldenrod,palegreen,paleturquoise,palevioletred,papayawhip,peachpuff,peru,pink,plum,powderblue,purple,rebeccapurple,red,rosybrown,royalblue,saddlebrown,salmon,sandybrown,seagreen,seashell,sienna,silver,skyblue,slateblue,slategray,slategrey,snow,springgreen,steelblue,tan,teal,thistle,tomato,turquoise,violet,wheat,white,whitesmoke,yellow,yellowgreen,'

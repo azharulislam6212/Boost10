@@ -478,7 +478,8 @@ update(html, { focus = true, scroll = false } = {}) {
     if (scrollbar?.scrollTo) {
       scrollbar.scrollTo(this, { offset });
     } else {
-      window.scrollTo({ top, behavior: 'smooth' });
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
     }
 
     return new Promise((resolve) => {

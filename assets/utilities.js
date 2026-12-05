@@ -966,6 +966,15 @@ export function settleDisclosure(details) {
   details.dataset.settleTimer = String(window.setTimeout(done, DISCLOSURE_FALLBACK));
 }
 
+/**
+ * @param {HTMLDetailsElement} details
+ * @returns {Element|null}
+ */
+function navTriggerOf(details) {
+  const previous = details.previousElementSibling;
+  return previous?.hasAttribute('data-nav-trigger') ? previous : null;
+}
+
 /** @param {HTMLDetailsElement} details */
 export function openDisclosure(details) {
   if (details.dataset.state === 'open') return;
@@ -976,6 +985,7 @@ export function openDisclosure(details) {
 
   const summary = details.querySelector('[data-nav-summary], summary');
   summary?.setAttribute('aria-expanded', 'true');
+  navTriggerOf(details)?.setAttribute('aria-expanded', 'true');
 
   const panel = panelOf(details);
   let lastHeight = -1;
@@ -1018,6 +1028,7 @@ export function closeDisclosure(details) {
 
   const summary = details.querySelector('[data-nav-summary], summary');
   summary?.setAttribute('aria-expanded', 'false');
+  navTriggerOf(details)?.setAttribute('aria-expanded', 'false');
 
   const finish = () => {
     clearTimeout(Number(details.dataset.closeTimer));

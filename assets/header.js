@@ -17,6 +17,24 @@ const HOVER_IN_DELAY = 70;
 
 const HOVER_OUT_DELAY = 180;
 
+/**
+ * @param {Element} link
+ * @returns {HTMLDetailsElement|null}
+ */
+function detailsOf(link) {
+  const next = link.nextElementSibling;
+  return next instanceof HTMLDetailsElement && next.hasAttribute('data-nav-details') ? next : null;
+}
+
+/**
+ * @param {HTMLDetailsElement} details
+ * @returns {HTMLElement|null}
+ */
+function triggerOf(details) {
+  const previous = details.previousElementSibling;
+  return previous instanceof HTMLElement && previous.hasAttribute('data-nav-trigger') ? previous : null;
+}
+
 export class NavMenu extends BaseComponent {
   /** @type {number|null} */
   #hoverTimer = null;
@@ -49,20 +67,22 @@ export class NavMenu extends BaseComponent {
 
     this.#watchBay();
 
+    this.delegate('click', '[data-nav-trigger]', (event, link) => {
+      const details = detailsOf(link);
+      if (!details) return;
+
+      const opensOnHover =
+        !window.matchMedia('(hover: none)').matches &&
+        (details.dataset.kind === 'sub' || this.dataset.trigger !== 'click');
+      if (details.dataset.state === 'open' || opensOnHover) return;
+
+      event.preventDefault();
+      this.open(details);
+    });
+
     this.delegate('click', '[data-nav-summary]', (event, summary) => {
       const details = /** @type {HTMLDetailsElement|null} */ (summary.closest('[data-nav-details]'));
       if (!details) return;
-
-      const link = /** @type {Element|null} */ (event.target)?.closest?.('a[href]');
-      if (link && summary.contains(link)) {
-        const opensOnHover =
-          !window.matchMedia('(hover: none)').matches &&
-          (details.dataset.kind === 'sub' || this.dataset.trigger !== 'click');
-        if (details.dataset.state === 'open' || opensOnHover) return;
-        event.preventDefault();
-        this.open(details);
-        return;
-      }
 
       event.preventDefault();
 
@@ -77,10 +97,7 @@ export class NavMenu extends BaseComponent {
       this.toggle(details);
     });
 
-    for (const details of this.items) {
-      this.on(details, 'pointerenter', (event) => this.#onPointer(event, details, true));
-      this.on(details, 'pointerleave', (event) => this.#onPointer(event, details, false));
-    }
+    for (const details of this.items) this.#bindHover(details);
 
     this.on(this, 'keydown', (event) => this.#onKeydown(event));
 
@@ -186,8 +203,9 @@ export class NavMenu extends BaseComponent {
     if (this.#bound.has(details)) return;
     this.#bound.add(details);
 
-    this.on(details, 'pointerenter', (event) => this.#onPointer(event, details, true));
-    this.on(details, 'pointerleave', (event) => this.#onPointer(event, details, false));
+    const target = triggerOf(details) ? details.parentElement ?? details : details;
+    this.on(target, 'pointerenter', (event) => this.#onPointer(event, details, true));
+    this.on(target, 'pointerleave', (event) => this.#onPointer(event, details, false));
   }
 
   /**
@@ -207,25 +225,14 @@ export class NavMenu extends BaseComponent {
     details.dataset.menuItem = name;
 
     const summary = document.createElement('summary');
-    summary.className = 'nav__link';
     summary.setAttribute('data-nav-summary', '');
-    summary.setAttribute('aria-expanded', 'false');
-    summary.innerHTML = link.innerHTML;
-    if (link.dataset.current) summary.dataset.current = link.dataset.current;
+    summary.hidden = true;
+    summary.textContent = link.textContent?.trim() || name;
+
+    link.setAttribute('data-nav-trigger', '');
+    link.setAttribute('aria-expanded', 'false');
 
     const href = link.getAttribute('href');
-    const label = summary.querySelector('.nav__label');
-
-    if (href && href !== '#' && label) {
-      const anchor = document.createElement('a');
-      anchor.className = 'nav__label nav__label--link';
-      anchor.href = href;
-      const current = link.getAttribute('aria-current');
-      if (current) anchor.setAttribute('aria-current', current);
-      anchor.append(...label.childNodes);
-      label.replaceWith(anchor);
-      summary.tabIndex = -1;
-    }
     const inner = panel.querySelector('.nav__panel-inner');
 
     if (href && href !== '#' && inner && !inner.querySelector('.nav__panel-jump')) {
@@ -237,7 +244,7 @@ export class NavMenu extends BaseComponent {
     }
 
     details.append(summary, panel);
-    link.replaceWith(details);
+    link.after(details);
     item.classList.add('nav__item--parent');
 
     return details;
@@ -325,20 +332,21 @@ export class NavMenu extends BaseComponent {
       if (!open) return;
 
       event.stopPropagation();
-      const summary = open.querySelector(':scope > [data-nav-summary]');
+      const back = triggerOf(/** @type {HTMLDetailsElement} */ (open)) ?? open.querySelector(':scope > [data-nav-summary]');
       this.close(/** @type {HTMLDetailsElement} */ (open));
-      /** @type {HTMLElement|null} */ (summary?.querySelector('a[href]') ?? summary)?.focus({ preventScroll: true });
+      /** @type {HTMLElement|null} */ (back)?.focus({ preventScroll: true });
       return;
     }
 
     const trigger = target?.closest?.('[data-nav-summary]');
-    const triggerLink = trigger && target?.closest?.('a[href]');
+    const triggerLink = /** @type {HTMLElement|null} */ (target?.closest?.('[data-nav-trigger]') ?? null);
 
     if (triggerLink) {
-      const details = /** @type {HTMLDetailsElement|null} */ (trigger.closest('[data-nav-details]'));
+      const details = detailsOf(triggerLink);
       const isSub = details?.dataset.kind === 'sub';
       const forward = isRTL() ? 'ArrowLeft' : 'ArrowRight';
-      const opens = event.key === 'ArrowDown' || (isSub && event.key === forward);
+      const opens =
+        event.key === 'ArrowDown' || event.key === ' ' || (isSub && event.key === forward);
 
       if (details && opens) {
         event.preventDefault();
@@ -375,7 +383,7 @@ export class NavMenu extends BaseComponent {
 
     const stops = /** @type {HTMLElement[]} */ ([
       ...this.querySelectorAll(
-        '.nav > .nav__item:not([hidden]) > .nav__link, .nav > .nav__item:not([hidden]) > .nav__details > .nav__link'
+        '.nav > .nav__item:not([hidden]) > .nav__link, .nav > .nav__item:not([hidden]) > .nav__details > .nav__link:not([hidden])'
       )
     ]);
     const current = stops.indexOf(/** @type {HTMLElement} */ (summary || link));
@@ -384,7 +392,7 @@ export class NavMenu extends BaseComponent {
     event.preventDefault();
     const step = event.key === 'ArrowRight' ? 1 : -1;
     const next = stops[(current + step + stops.length) % stops.length];
-    /** @type {HTMLElement|null} */ (next?.querySelector(':scope > a[href]') ?? next)?.focus({ preventScroll: true });
+    next?.focus({ preventScroll: true });
   }
 
   /** @param {HTMLDetailsElement} details */

@@ -98,11 +98,11 @@ export class AccordionElement extends BaseComponent {
         if (expanded) {
           item.open = true;
           summary?.setAttribute('data-static', '');
-          summary?.setAttribute('tabindex', '-1');
+          if (summary) summary.inert = true;
         } else {
           item.open = item.hasAttribute('data-default-open');
           summary?.removeAttribute('data-static');
-          summary?.removeAttribute('tabindex');
+          if (summary) summary.inert = false;
         }
       }
     };

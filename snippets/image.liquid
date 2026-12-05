@@ -12,6 +12,7 @@
   @param {string} [ratio] - Ratio keyword, resolved by `snippets/aspect-ratio.liquid`. Default: aspect-ratio
   @param {string} [mobile_ratio] - Defaults to `ratio`
   @param {boolean} [priority] - Eager load, high fetch priority. Hero images only
+  @param {boolean} [eager] - Eager load at normal fetch priority, e.g. the rest of a grid's first row
   @param {boolean} [preload] - Emits a preload hint. Requires `priority`. Art directed when a mobile image is set, which is why the hints are written by hand rather than through `image_tag`
   @param {string} [id] - id for the `<img>`
   @param {string} [placeholder]
@@ -28,6 +29,13 @@
 {% enddoc %}
 
 {%- liquid
+  if image.width == blank and image.preview_image != blank
+    assign image = image.preview_image
+  endif
+  if mobile_image.width == blank and mobile_image.preview_image != blank
+    assign mobile_image = mobile_image.preview_image
+  endif
+
   assign default_widths = '160,240,320,360,420,540,640,840,1080,1280,1540,1920'
   assign width_list = widths | default: default_widths | split: ','
 
@@ -86,6 +94,8 @@
   if priority
     assign loading_attr = 'eager'
     assign decoding_attr = 'sync'
+  elsif eager
+    assign loading_attr = 'eager'
   endif
 -%}
 
