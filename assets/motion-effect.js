@@ -71,6 +71,9 @@ export class MotionEffect extends BaseComponent {
   /** @type {(() => void)|null} */
   #cancelPrepare = null;
 
+  /** @type {Array<() => void>} */
+  #cancelEntering = [];
+
   /** @type {boolean} */
   #replaying = false;
 
@@ -140,6 +143,28 @@ export class MotionEffect extends BaseComponent {
     this.#replaying = true;
     this.setup();
     this.#replaying = false;
+  }
+
+  /** @param {HTMLElement[]} targets */
+  enter(targets) {
+    const effect = this.dataset.effect || 'fade-up';
+    const preset = getPreset(effect);
+    if (targets.length === 0 || CONTINUOUS.has(effect) || !preset || preset.split) return;
+
+    this.#cancelEntering.push(
+      reveal(this, {
+        effect,
+        targets,
+        duration: this.#number('duration'),
+        delay: this.#number('delay'),
+        stagger: this.#number('stagger'),
+        distance: this.#number('distance'),
+        threshold: this.#number('threshold'),
+        rootMargin: this.dataset.rootMargin,
+        easing: this.dataset.easing ? EASING[this.dataset.easing] || this.dataset.easing : undefined,
+        loadCascade: false
+      })
+    );
   }
 
   /** @param {string} effect */
@@ -280,6 +305,9 @@ export class MotionEffect extends BaseComponent {
 
     this.#cancelReveal?.();
     this.#cancelReveal = null;
+
+    for (const cancel of this.#cancelEntering) cancel();
+    this.#cancelEntering = [];
 
     this.#instance?.destroy();
     this.#instance = null;

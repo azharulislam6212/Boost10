@@ -119,6 +119,7 @@ function morphAttributes(from, to) {
   for (let i = fromAttributes.length - 1; i >= 0; i -= 1) {
     const { name } = fromAttributes[i];
     if (name.startsWith('data-morph-')) continue;
+    if (name.startsWith('data-motion-')) continue;
 
     if (name === 'open' && OPEN_STATE_ELEMENTS.has(from.tagName)) continue;
 

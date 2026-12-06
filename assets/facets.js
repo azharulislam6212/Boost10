@@ -196,7 +196,7 @@ export class FacetFilters extends BaseComponent {
       this.#currentUrl = target;
       if (push) window.history.pushState({ filters: true }, '', target);
 
-      this.results?.update(html, { focus });
+      this.results?.update(html, { focus, scroll: true });
       this.#updateFilterMarkup(html);
       this.#syncActiveCount();
 

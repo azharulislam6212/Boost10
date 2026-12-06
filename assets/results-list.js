@@ -114,6 +114,8 @@ update(html, { focus = true, scroll = false } = {}) {
 
   this.refreshRefs();
 
+  this.#gridMotion()?.replay();
+
   this.#autoLoads = 0;
   this.#pageAnchors = [];
 
@@ -122,7 +124,7 @@ update(html, { focus = true, scroll = false } = {}) {
 
   this.#announceCount();
 
-  if (scroll) this.#scrollIntoView();
+  if (scroll && this.#isAboveView()) this.#scrollIntoView();
 
   if (focus) this.focusResults();
 
@@ -215,6 +217,8 @@ update(html, { focus = true, scroll = false } = {}) {
       } else {
         for (const node of [...incoming].reverse()) this.refs.grid.insertBefore(node, this.refs.grid.firstChild);
       }
+
+      this.#gridMotion()?.enter(/** @type {HTMLElement[]} */ (incoming));
 
       this.#recordPageAnchor(pageNumber, firstIncoming);
       this.#syncControlsFrom(next, direction);
@@ -464,6 +468,18 @@ update(html, { focus = true, scroll = false } = {}) {
 
     const focusable = getFocusableElements(first)[0];
     (focusable || first).focus({ preventScroll: true });
+  }
+
+  /** @returns {any} */
+  #gridMotion() {
+    const host = this.refs.grid?.parentElement;
+    return host?.localName === 'motion-effect' ? host : null;
+  }
+
+  /** @returns {boolean} */
+  #isAboveView() {
+    const header = /** @type {any} */ (document.querySelector('sticky-header'));
+    return this.getBoundingClientRect().top < (header?.height ?? 0);
   }
 
   /** @returns {Promise<void>} */
