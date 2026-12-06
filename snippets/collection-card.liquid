@@ -1,21 +1,31 @@
 {% doc %}
-  One collection, as a card.
+  One collection, as a card. Its ratio, radius, border, colors, product count
+  and arrow come from the Collection cards theme settings.
 
   @param {collection} [collection] - Blank draws the placeholder card
   @param {string} [title] - Replaces the collection's own title
   @param {boolean} [priority] - Eager load, hero cards only
+  @param {number} [index] - Position in the grid, staggers the reveal across a row
   @param {string} [sizes]
-  @param {string} [ratio] - Defaults to the theme card ratio
-  @param {boolean} [show_count]
   @param {boolean} [show_description]
   @param {object} [section] - `section.settings`, for the animation cascade
 
   @example
-    {% render 'collection-card', collection: collection, show_count: true %}
+    {% render 'collection-card', collection: collection %}
 {% enddoc %}
 
 {%- liquid
-  assign card_ratio = ratio | default: settings.card_image_ratio | default: '3-4'
+  assign card_ratio = settings.collection_card_image_ratio | default: '1-1'
+
+  assign card_delay = 0
+  if index != blank
+    assign card_delay = index | modulo: 4 | times: 120
+  endif
+
+  assign card_scheme_classes = ''
+  if settings.collection_card_inherit_color_scheme == false and settings.collection_card_color_scheme != blank
+    assign card_scheme_classes = ' color-scheme color-' | append: settings.collection_card_color_scheme
+  endif
 
   assign card_image = collection.featured_image
   if card_image == blank
@@ -23,10 +33,10 @@
   endif
 -%}
 
-<div
-  class="collection-card"
+<motion-effect
+  {% render 'motion-attrs', kind: 'image', section: section, delay: card_delay %}
+  class="collection-card{{ card_scheme_classes }}"
   data-collection-id="{{ collection.id }}"
-  {% render 'motion-attrs', kind: 'image', section: section %}
 >
   <div class="collection-card__media">
     {%- if card_image != blank -%}
@@ -41,16 +51,16 @@
 
   <div class="collection-card__info">
     <h3 class="collection-card__title">
-
       <a class="collection-card__link" href="{{ collection.url | default: routes.collections_url }}">
         {%- assign fallback_title = 'onboarding.collection_title' | t -%}
         {{ title | default: collection.title | default: fallback_title }}
       </a>
     </h3>
 
-    {%- if show_count -%}
+    {%- if settings.collection_card_show_count and collection != blank -%}
       <p class="collection-card__count">
-        {{ 'collections.list.product_count' | t: count: collection.all_products_count }}
+        {%- assign card_count = collection.all_products_count | default: 0 -%}
+        {{ 'collections.list.product_count' | t: count: card_count }}
       </p>
     {%- endif -%}
 
@@ -59,5 +69,11 @@
         {{ collection.description | strip_html | truncatewords: 18 }}
       </div>
     {%- endif -%}
+
+    {%- if settings.collection_card_show_arrow -%}
+      <span class="collection-card__arrow" aria-hidden="true">
+        {%- render 'icon', icon: 'arrow-right', size: 12 -%}
+      </span>
+    {%- endif -%}
   </div>
-</div>
+</motion-effect>

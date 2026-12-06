@@ -4,10 +4,11 @@
 {%- liquid
   assign section_settings = section.settings
 
-  assign source = collections
+  assign picked = false
   if section_settings.collection_list != blank and section_settings.collection_list.size > 0
-    assign source = section_settings.collection_list
+    assign picked = true
   endif
+  assign grid_id = 'CollectionGrid-' | append: section.id
 -%}
 
 <div
@@ -15,6 +16,61 @@
   {% render 'spacing', section: section_settings %}
 >
   <div class="{% render 'container', width: section_settings.container_width %}">
+    {%- assign has_items = false -%}
+    {%- capture grid -%}
+    {%- if picked -%}
+      {%- capture children -%}
+        {%- for item in section_settings.collection_list -%}
+          {%- if item.all_products_count > 0 or section_settings.show_empty -%}
+            {%- assign has_items = true -%}
+            <li class="product-grid__item" data-collection-id="{{ item.id }}">
+              {% render 'collection-card',
+                 collection: item,
+                 priority: forloop.first,
+                 index: forloop.index0,
+                 show_description: section_settings.show_description,
+                 section: section_settings %}
+            </li>
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endcapture -%}
+
+      {% render 'product-grid',
+         children: children,
+         section: section,
+         total: section_settings.collection_list.size,
+         id: grid_id
+         %}
+    {%- else -%}
+      {%- paginate collections by section_settings.collections_per_page -%}
+        {%- capture children -%}
+          {%- for item in collections -%}
+            {%- if item.all_products_count > 0 or section_settings.show_empty -%}
+              {%- assign has_items = true -%}
+              <li class="product-grid__item" data-collection-id="{{ item.id }}">
+                {% render 'collection-card',
+                   collection: item,
+                   priority: forloop.first,
+                   index: forloop.index0,
+                   show_description: section_settings.show_description,
+                   section: section_settings %}
+              </li>
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endcapture -%}
+
+        {% render 'product-grid',
+           children: children,
+           paginate: paginate,
+           section: section,
+           total: paginate.items,
+           id: grid_id
+           %}
+      {%- endpaginate -%}
+    {%- endif -%}
+    {%- endcapture -%}
+
+    {%- if has_items -%}
     <div class="list-collections__head list-collections__head--{{ section_settings.alignment }}">
       {%- if section_settings.show_title -%}
         <motion-effect {% render 'motion-attrs', kind: 'heading', section: section_settings %}>
@@ -25,12 +81,16 @@
       {%- endif -%}
 
       {%- if section_settings.text != blank -%}
-        <div class="list-collections__text rte">{{ section_settings.text }}</div>
+        <motion-effect class="list-collections__text rte" {% render 'motion-attrs', kind: 'text', section: section_settings, block_level: true %}>{{ section_settings.text }}</motion-effect>
       {%- endif -%}
 
       {%- if section_settings.show_sort and section_settings.collection_list == blank -%}
 
-        <nav class="list-collections__sort" aria-label="{{ 'collections.list.sort_label' | t }}">
+        <motion-effect
+          class="list-collections__sort"
+          {% render 'motion-attrs', kind: 'button', section: section_settings, target: '.list-collections__sort-list > li', stagger: 80 %}
+        >
+        <nav aria-label="{{ 'collections.list.sort_label' | t }}">
           <ul class="list-collections__sort-list" role="list">
             {%- assign orders = 'alphabetical,alphabetical-reversed,date-reversed,products-high' | split: ',' -%}
             {%- for order in orders -%}
@@ -58,36 +118,22 @@
             {%- endfor -%}
           </ul>
         </nav>
+        </motion-effect>
       {%- endif -%}
     </div>
+    {%- endif -%}
 
-    {%- paginate source by section_settings.collections_per_page -%}
-      {%- capture children -%}
-        {%- for item in source -%}
-
-          {%- if item.all_products_count > 0 or section_settings.show_empty -%}
-            <li class="product-grid__item" data-collection-id="{{ item.id }}">
-              {% render 'collection-card',
-                 collection: item,
-                 priority: forloop.first,
-                 ratio: section_settings.image_ratio,
-                 show_count: section_settings.show_count,
-                 show_description: section_settings.show_description,
-                 section: section_settings %}
-            </li>
-          {%- endif -%}
-        {%- endfor -%}
-      {%- endcapture -%}
-      {%- assign grid_id = 'CollectionGrid-' | append: section.id  -%}
-
-      {% render 'product-grid',
-         children: children,
-         paginate: paginate,
-         section: section,
-         total: paginate.items,
-         id: grid_id
-         %}
-    {%- endpaginate -%}
+    {%- if has_items -%}
+      {{ grid }}
+    {%- else -%}
+      <motion-effect
+        class="product-grid__empty"
+        data-easing="outQuint"
+        {% render 'motion-attrs', kind: 'content', section: section_settings, target: '.search-empty > *', duration: 1000 %}
+      >
+        {% render 'search-empty', context: 'collections' %}
+      </motion-effect>
+    {%- endif -%}
 
     <div class="list-collections__blocks">
       {% content_for 'blocks' %}
@@ -224,60 +270,6 @@
     {
       "type": "header",
       "content": "t:sections.main_list_collections.headers.cards"
-    },
-    {
-      "type": "select",
-      "id": "image_ratio",
-      "label": "t:blocks.image.settings.ratio.label",
-      "options": [
-        {
-          "value": "portrait",
-          "label": "t:shared.image_ratio.options__1.label"
-        },
-        {
-          "value": "3-4",
-          "label": "t:shared.image_ratio.options__2.label"
-        },
-        {
-          "value": "2-3",
-          "label": "t:shared.image_ratio.options__3.label"
-        },
-        {
-          "value": "9-16",
-          "label": "t:shared.image_ratio.options__4.label"
-        },
-        {
-          "value": "1-1",
-          "label": "t:shared.image_ratio.options__5.label"
-        },
-        {
-          "value": "5-4",
-          "label": "t:shared.image_ratio.options__6.label"
-        },
-        {
-          "value": "4-3",
-          "label": "t:shared.image_ratio.options__7.label"
-        },
-        {
-          "value": "3-2",
-          "label": "t:shared.image_ratio.options__8.label"
-        },
-        {
-          "value": "16-9",
-          "label": "t:shared.image_ratio.options__9.label"
-        },
-        {
-          "value": "aspect-ratio",
-          "label": "t:shared.image_ratio.options__10.label"
-        }
-      ],
-      "default": "1-1"
-    },
-    {
-      "type": "checkbox",
-      "id": "show_count",
-      "label": "t:sections.main_list_collections.settings.show_count.label",
-      "default": false
     },
     {
       "type": "checkbox",
