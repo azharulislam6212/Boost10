@@ -564,6 +564,20 @@ function boot() {
   window.addEventListener('resize', debounce(publishViewport, 150), { passive: true });
   window.addEventListener('orientationchange', publishViewport, { passive: true });
 
+  const root = document.documentElement;
+  let lastWidth = window.innerWidth;
+  const settle = debounce(() => root.removeAttribute('data-resizing'), 250);
+  window.addEventListener(
+    'resize',
+    () => {
+      if (window.innerWidth === lastWidth) return;
+      lastWidth = window.innerWidth;
+      if (!root.hasAttribute('data-resizing')) root.setAttribute('data-resizing', '');
+      settle();
+    },
+    { passive: true }
+  );
+
   loadModulesFor();
 
   document.addEventListener('shopify:section:load', (event) => {

@@ -269,17 +269,24 @@
         items.forEach(function (item) {
           item.hidden = false;
         });
-        more.hidden = true;
+        more.hidden = false;
 
         var count = items.length;
         var first = items[0];
-        var rowEnd = function () {
-          return first.offsetTop + first.offsetHeight;
-        };
 
-        if (count && list.offsetParent && items[count - 1].offsetTop >= rowEnd()) {
-          more.hidden = false;
-          while (count > 0 && more.offsetTop >= rowEnd()) items[--count].hidden = true;
+        if (count && list.offsetParent && items[count - 1].offsetTop >= first.offsetTop + first.offsetHeight) {
+          var style = getComputedStyle(list);
+          var gap = parseFloat(style.columnGap) || 0;
+          var room = list.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0) + 0.5;
+          var used = more.getBoundingClientRect().width;
+          var widths = items.map(function (item) {
+            return item.getBoundingClientRect().width;
+          });
+          var fitting = 0;
+          while (fitting < count && used + gap + widths[fitting] <= room) used += gap + widths[fitting++];
+          for (var i = fitting; i < count; i++) items[i].hidden = true;
+        } else {
+          more.hidden = true;
         }
 
         more.querySelectorAll('[data-more-item]').forEach(function (copy) {
@@ -289,7 +296,21 @@
       };
 
     var section = document.currentScript && document.currentScript.parentElement;
-    if (section) section.querySelectorAll('nav-menu').forEach(theme.fitNav);
+    if (section) {
+      var observer =
+        window.ResizeObserver &&
+        new ResizeObserver(function (entries) {
+          entries.forEach(function (entry) {
+            var menu = entry.target.closest('nav-menu');
+            if (menu) theme.fitNav(menu);
+          });
+        });
+      section.querySelectorAll('nav-menu').forEach(function (menu) {
+        theme.fitNav(menu);
+        var list = menu.querySelector('.nav');
+        if (observer && list) observer.observe(list);
+      });
+    }
   })();
 </script>
 
