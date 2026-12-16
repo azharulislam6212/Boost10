@@ -30,6 +30,33 @@ function isSectionOnPage(id) {
   );
 }
 
+const CART_WRITE = /\/cart\/(add|change|update|clear)(\.js)?(\?|$)/;
+
+/**
+ * @param {Object|null} state
+ * @returns {string}
+ */
+function cartSignature(state) {
+  if (!state) return '';
+  const lines = (state.items || []).map((item) => `${item.key}:${item.quantity}`).join(',');
+  return `${state.item_count}|${state.total_price}|${lines}`;
+}
+
+/**
+ * The page the cart's sections are rendered against, made unique so Shopify's
+ * page cache can never answer with a drawer drawn for an older cart.
+ * @returns {string}
+ */
+function freshSectionsUrl() {
+  return `${window.location.pathname}?cart_ts=${Date.now()}`;
+}
+
+/** @returns {string} The cart drawer's own section id, as the page renders it. */
+function drawerSectionId() {
+  const wrapper = document.querySelector('cart-drawer')?.closest('.shopify-section');
+  return wrapper?.id ? wrapper.id.replace(/^shopify-section-/, '') : '';
+}
+
 /**
  * @param {string} value
  * @returns {string[]}
@@ -90,6 +117,15 @@ export const cart = {
   /** @type {number} */
   _pending: 0,
 
+  /** @type {number} Bumped by every cart write, so an older re-render never lands on top of a newer one. */
+  _version: 0,
+
+  /** @type {number[]} When this module's own cart writes started, to tell them apart from an app's. */
+  _ownStarts: [],
+
+  /** @type {boolean} */
+  _watching: false,
+
   /** @type {Map<string, number>} */
   _sections: new Map(),
 
@@ -113,7 +149,63 @@ export const cart = {
 
   /** @returns {string[]} */
   get sections() {
-    return Array.from(this._sections.keys());
+    const ids = new Set(this._sections.keys());
+    const drawer = drawerSectionId();
+    if (drawer) ids.add(drawer);
+    return Array.from(ids);
+  },
+
+  /**
+   * Re-renders the drawer when the cart on the server no longer matches it:
+   * another tab, a restored page, or an app that wrote to the cart itself.
+   * @returns {Promise<void>}
+   */
+  async sync() {
+    try {
+      const response = await fetch(getRoute('cart', { json: true }), {
+        cache: 'no-store',
+        headers: { Accept: 'application/json' }
+      });
+      const latest = await parseResponse(response, { ErrorClass: CartError });
+      if (cartSignature(latest) !== cartSignature(this.state) || this.drawerCount !== latest.item_count) {
+        await this.refresh();
+      } else {
+        this.state = latest;
+      }
+    } catch (error) {
+      console.warn('[theme] Could not check the cart.', error);
+    }
+  },
+
+  /** @returns {number|null} The item count the drawer markup was rendered with. */
+  get drawerCount() {
+    const value = document.querySelector('cart-drawer')?.getAttribute('data-item-count');
+    return value === null || value === undefined ? null : Number(value);
+  },
+
+  watchExternalWrites() {
+    if (this._watching || !('PerformanceObserver' in window)) return;
+    this._watching = true;
+
+    let timer = 0;
+    try {
+      new PerformanceObserver((list) => {
+        const wrote = list
+          .getEntries()
+          .some(
+            (entry) =>
+              CART_WRITE.test(entry.name) &&
+              ['fetch', 'xmlhttprequest'].includes(entry.initiatorType) &&
+              !this._ownStarts.some((start) => Math.abs(entry.startTime - start) < 25)
+          );
+        if (!wrote || this._pending > 0) return;
+
+        clearTimeout(timer);
+        timer = window.setTimeout(() => this.refresh().catch(() => {}), 150);
+      }).observe({ type: 'resource' });
+    } catch {
+      this._watching = false;
+    }
   },
 
   /**
@@ -137,7 +229,7 @@ export const cart = {
     const data = await this._post(getRoute('cartAdd', { json: true }), {
       items: lines,
       sections: this.sections,
-      sections_url: window.location.pathname
+      sections_url: freshSectionsUrl()
     });
 
     try {
@@ -164,7 +256,7 @@ export const cart = {
    * @returns {Promise<Object>} The updated cart.
    */
   async changeItem({ key, line, quantity }) {
-    const payload = { quantity, sections: this.sections, sections_url: window.location.pathname };
+    const payload = { quantity, sections: this.sections, sections_url: freshSectionsUrl() };
 
     if (key) {
       payload.id = key;
@@ -177,6 +269,7 @@ export const cart = {
 
     this.state = data;
     this._applySections(data.sections);
+    const version = this._version;
 
     const removed = quantity === 0;
     this._dispatch(
@@ -188,6 +281,7 @@ export const cart = {
     announce(themeString(removed ? 'itemRemoved' : 'cartUpdated', ''));
 
     if (previousCount > 0 && data.item_count === 0) await this.refresh();
+    else await this._verifyDrawer(version);
 
     return data;
   },
@@ -240,7 +334,7 @@ export const cart = {
     const data = await this._post(getRoute('cartUpdate', { json: true }), {
       attributes,
       sections: this.sections,
-      sections_url: window.location.pathname
+      sections_url: freshSectionsUrl()
     });
 
     this.state = data;
@@ -295,6 +389,7 @@ export const cart = {
    */
   async refresh({ sections } = {}) {
     const wanted = this.sections;
+    const version = this._version;
 
     const applied = sections ? this._applySections(sections) : [];
 
@@ -303,20 +398,55 @@ export const cart = {
     if (missing.length > 0) {
       try {
         const { fetchSections } = await import('@theme/section-renderer');
-        this._applySections(await fetchSections(missing, { cache: false }));
+        const rendered = await fetchSections(missing, { cache: false, params: { cart_ts: String(Date.now()) } });
+        if (version === this._version) this._applySections(rendered);
       } catch (error) {
         console.warn(`[theme] Could not re-render ${missing.join(', ')}.`, error);
       }
     }
 
     const response = await fetch(getRoute('cart', { json: true }), {
+      cache: 'no-store',
       headers: { Accept: 'application/json' }
     });
 
     this.state = await parseResponse(response, { ErrorClass: CartError });
     this._dispatch(EVENTS.CART_UPDATED, cartUpdatedDetail(this.state, 'refresh'));
 
+    await this._verifyDrawer(version);
+
     return this.state;
+  },
+
+  /**
+   * When the drawer still shows a different item count than the cart, takes
+   * the drawer and the other cart sections from a fresh copy of this page,
+   * the same markup a reload would give.
+   * @param {number} version
+   * @returns {Promise<void>}
+   */
+  async _verifyDrawer(version) {
+    const expected = this.state?.item_count;
+    const shown = this.drawerCount;
+    if (expected === undefined || shown === null || shown === expected) return;
+
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('cart_ts', String(Date.now()));
+      const response = await fetch(url.toString(), { cache: 'no-store', headers: { Accept: 'text/html' } });
+      if (!response.ok || version !== this._version) return;
+
+      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const rendered = {};
+      for (const id of this.sections) {
+        const wrapper = page.getElementById(`shopify-section-${id}`);
+        if (wrapper) rendered[id] = wrapper.outerHTML;
+      }
+
+      if (version === this._version) this._applySections(rendered);
+    } catch (error) {
+      console.warn('[theme] Could not bring the cart drawer up to date.', error);
+    }
   },
 
   /** @returns {number} */
@@ -345,6 +475,11 @@ export const cart = {
     this._pending += 1;
     this._dispatch(EVENTS.CART_LOADING, { loading: true });
     document.documentElement.setAttribute('data-cart-loading', '');
+
+    this._version += 1;
+    const now = performance.now();
+    this._ownStarts = this._ownStarts.filter((start) => now - start < 30000);
+    this._ownStarts.push(now);
 
     try {
       let response;
@@ -385,7 +520,12 @@ export const cart = {
    */
   _applySections(sections) {
     if (!sections) return [];
-    return applySections(sections);
+    try {
+      return applySections(sections);
+    } catch (error) {
+      console.error('[theme] Could not apply the cart sections.', error);
+      return [];
+    }
   },
 
   /**
@@ -435,6 +575,25 @@ export class CartDrawer extends DrawerComponent {
     cart.state = window.Theme?.cart ?? cart.state;
 
     this.on(document, 'submit', this.#onQuickAdd);
+
+    cart.watchExternalWrites();
+
+    this.on(window, 'pageshow', (event) => {
+      if (event.persisted) cart.sync();
+    });
+
+    this.on(document, 'visibilitychange', () => {
+      if (document.visibilityState === 'visible') cart.sync();
+    });
+  }
+
+  /**
+   * @param {HTMLElement} [trigger]
+   * @returns {Promise<void>}
+   */
+  open(trigger) {
+    if (cart.state && cart.drawerCount !== cart.state.item_count) cart.refresh().catch(() => {});
+    return super.open(trigger);
   }
 
   sectionSelected() {

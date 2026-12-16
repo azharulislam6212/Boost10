@@ -31,6 +31,11 @@ export class FreeShippingBar extends BaseComponent {
     return cart.state?.items_subtotal_price ?? cart.state?.total_price ?? 0;
   }
 
+  /** @returns {number} Items in the cart, from the server until the cart has loaded. */
+  get itemCount() {
+    return cart.state ? cart.state.item_count ?? 0 : Number(this.dataset.count) || 0;
+  }
+
   /** @returns {number} 0 to 1. */
   get progress() {
     if (this.threshold <= 0) return 0;
@@ -39,7 +44,7 @@ export class FreeShippingBar extends BaseComponent {
 
   render() {
     const { threshold } = this;
-    this.hidden = threshold <= 0;
+    this.hidden = threshold <= 0 || this.itemCount === 0;
     if (this.hidden) return;
 
     const { message, fill, track } = this.refs;
