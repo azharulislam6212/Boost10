@@ -57,16 +57,29 @@
   if size_class == 'custom'
     assign size_class = 'custom-size'
   endif
+
+  assign label_justify = ''
+  if s.width == 'full'
+    case s.alignment
+      when 'left', 'start'
+        assign label_justify = 'flex-start'
+      when 'right', 'end'
+        assign label_justify = 'flex-end'
+      else
+        assign label_justify = 'center'
+    endcase
+  endif
 -%}
 
 {%- if s.label != blank -%}
   {%- capture block_style -%}
 
     {%- render 'spacing', block: s, declarations: true -%}
+    {%- if label_justify != '' -%}--button-label-justify: {{ label_justify }};{%- endif -%}
   {%- endcapture -%}
 
   <motion-effect
-    class="block-button block-button--{{ s.alignment }}{% if s.width == 'full' %} block-button--full{% endif %}"
+    class="block-button block-button--inherit{% if s.width == 'full' %} block-button--full{% endif %}"
     data-block-spacing
     style="{{ block_style | strip_newlines | strip }}"
     {% render 'motion-attrs', kind: 'button', block: s %}
@@ -537,29 +550,11 @@
       "visible_if": "{{ block.settings.width == 'min' }}"
     },
     {
-      "type": "select",
+      "type": "text_alignment",
       "id": "alignment",
       "label": "t:blocks.group.settings.alignment.label",
-      "options": [
-        {
-          "value": "inherit",
-          "label": "t:shared.typography.preset.options__1.label"
-        },
-        {
-          "value": "start",
-          "label": "t:blocks.group.settings.alignment.options__1.label"
-        },
-        {
-          "value": "center",
-          "label": "t:blocks.group.settings.alignment.options__2.label"
-        },
-        {
-          "value": "end",
-          "label": "t:blocks.group.settings.alignment.options__3.label"
-        }
-      ],
-      "default": "inherit",
-      "visible_if": "{{ block.settings.width != 'full' }}"
+      "default": "center",
+      "visible_if": "{{ block.settings.width == 'full' }}"
     },
     {
       "type": "header",

@@ -39,9 +39,30 @@
 
   assign statement = s.text | replace: '[image1]', pic_1 | replace: '[image2]', pic_2
 
+  assign alignment = s.alignment | replace: 'left', 'start' | replace: 'right', 'end'
+  assign alignment_mobile = s.alignment_mobile | replace: 'left', 'start' | replace: 'right', 'end'
+
+  if s.width == 'fill'
+    assign width_flex = '1 1 0%'
+    assign width_size = '100%'
+  else
+    assign width_flex = '0 0 auto'
+    assign width_size = 'fit-content'
+    assign alignment = 'inherit'
+  endif
+
+  if s.width_mobile == 'fill'
+    assign width_flex_mobile = '1 1 0%'
+    assign width_size_mobile = '100%'
+  else
+    assign width_flex_mobile = '0 0 auto'
+    assign width_size_mobile = 'fit-content'
+    assign alignment_mobile = 'inherit'
+  endif
+
   assign classes = 'highlight-text block-text block-text--' | append: preset
-  assign classes = classes | append: ' block-text--align-' | append: s.alignment
-  assign classes = classes | append: ' block-text--align-mobile-' | append: s.alignment_mobile
+  assign classes = classes | append: ' block-text--align-' | append: alignment
+  assign classes = classes | append: ' block-text--align-mobile-' | append: alignment_mobile
   case s.max_width
     when 'narrow'
       assign classes = classes | append: ' block-text--measure-narrow'
@@ -52,8 +73,10 @@
 
 {%- capture block_style -%}
   {%- render 'spacing', block: s, declarations: true -%}
-  --block-text-flex: 1 1 100%;
-  --block-text-width: 100%;
+  --block-text-flex: {{ width_flex }};
+  --block-text-width: {{ width_size }};
+  --block-text-flex-mobile: {{ width_flex_mobile }};
+  --block-text-width-mobile: {{ width_size_mobile }};
 {%- endcapture -%}
 
 {%- if s.text != blank -%}
@@ -191,51 +214,49 @@
     },
     {
       "type": "select",
-      "id": "alignment",
-      "label": "t:blocks.group.settings.alignment.label",
+      "id": "width",
+      "label": "t:shared.layout.width.label",
       "options": [
         {
-          "value": "inherit",
-          "label": "t:shared.typography.preset.options__1.label"
+          "value": "fit",
+          "label": "t:blocks.group.settings.width.options__1.label"
         },
         {
-          "value": "start",
-          "label": "t:blocks.group.settings.alignment.options__1.label"
-        },
-        {
-          "value": "center",
-          "label": "t:blocks.group.settings.alignment.options__2.label"
-        },
-        {
-          "value": "end",
-          "label": "t:blocks.group.settings.alignment.options__3.label"
+          "value": "fill",
+          "label": "t:blocks.group.settings.width.options__2.label"
         }
       ],
-      "default": "inherit"
+      "default": "fit"
+    },
+    {
+      "type": "text_alignment",
+      "id": "alignment",
+      "label": "t:blocks.group.settings.alignment.label",
+      "default": "left",
+      "visible_if": "{{ block.settings.width == 'fill' }}"
     },
     {
       "type": "select",
-      "id": "alignment_mobile",
-      "label": "t:shared.layout.alignment_mobile.label",
+      "id": "width_mobile",
+      "label": "t:shared.layout.width_mobile.label",
       "options": [
         {
-          "value": "inherit",
-          "label": "t:shared.typography.preset.options__1.label"
+          "value": "fit",
+          "label": "t:blocks.group.settings.width.options__1.label"
         },
         {
-          "value": "start",
-          "label": "t:blocks.group.settings.alignment.options__1.label"
-        },
-        {
-          "value": "center",
-          "label": "t:blocks.group.settings.alignment.options__2.label"
-        },
-        {
-          "value": "end",
-          "label": "t:blocks.group.settings.alignment.options__3.label"
+          "value": "fill",
+          "label": "t:blocks.group.settings.width.options__2.label"
         }
       ],
-      "default": "inherit"
+      "default": "fit"
+    },
+    {
+      "type": "text_alignment",
+      "id": "alignment_mobile",
+      "label": "t:shared.layout.alignment_mobile.label",
+      "default": "left",
+      "visible_if": "{{ block.settings.width_mobile == 'fill' }}"
     },
     {
       "type": "select",

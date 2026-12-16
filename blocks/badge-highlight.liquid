@@ -67,6 +67,19 @@
     assign classes = classes | append: ' badge-highlight--gradient-border'
   endif
 
+  assign text_align = ''
+  if s.text_width == 'fill'
+    assign classes = classes | append: ' badge-highlight--text-fill'
+    case s.text_alignment
+      when 'center'
+        assign text_align = 'center'
+      when 'right', 'end'
+        assign text_align = 'end'
+      else
+        assign text_align = 'start'
+    endcase
+  endif
+
   assign inherit_scheme = s.inherit_color_scheme
   if inherit_scheme == nil
     assign inherit_scheme = true
@@ -87,8 +100,8 @@
     {%- endif -%}
   {%- endif -%}
 
-  {%- if s.text_alignment != blank and s.text_alignment != 'inherit' -%}
-    --badge-text-align: {{ s.text_alignment }};
+  {%- if text_align != '' -%}
+    --badge-text-align: {{ text_align }};
   {%- endif -%}
   --badge-border-width: {{ s.border_width }}px;
   --badge-radius: {{ s.radius }}px;
@@ -175,6 +188,8 @@
   .badge-highlight--top { flex-direction: column; }
   .badge-highlight--center { flex-direction: column; align-items: center; text-align: center; justify-content: flex-start; }
   .badge-highlight--start { flex-direction: row; align-items: flex-start; }
+  .badge-highlight--text-fill .badge-highlight__text { align-self: stretch; }
+  .badge-highlight--start.badge-highlight--text-fill .badge-highlight__text { flex: 1 1 0%; min-inline-size: 0; }
   .badge-highlight__icon {
     --icon-mark-own-size: var(--badge-icon-size, 32px);
     --icon-mark-own-color: var(--badge-icon-color, var(--color-heading));
@@ -795,27 +810,26 @@
     },
     {
       "type": "select",
-      "id": "text_alignment",
-      "label": "t:blocks.badge_highlight.settings.text_alignment.label",
+      "id": "text_width",
+      "label": "t:blocks.badge_highlight.settings.text_width.label",
       "options": [
         {
-          "value": "inherit",
-          "label": "t:settings_schema.typography.options.case_default"
+          "value": "fit",
+          "label": "t:blocks.group.settings.width.options__1.label"
         },
         {
-          "value": "start",
-          "label": "t:shared.alignment.options__1.label"
-        },
-        {
-          "value": "center",
-          "label": "t:shared.alignment.options__2.label"
-        },
-        {
-          "value": "end",
-          "label": "t:shared.alignment.options__3.label"
+          "value": "fill",
+          "label": "t:blocks.group.settings.width.options__2.label"
         }
       ],
-      "default": "inherit"
+      "default": "fit"
+    },
+    {
+      "type": "text_alignment",
+      "id": "text_alignment",
+      "label": "t:blocks.badge_highlight.settings.text_alignment.label",
+      "default": "left",
+      "visible_if": "{{ block.settings.text_width == 'fill' }}"
     },
     {
       "type": "select",
