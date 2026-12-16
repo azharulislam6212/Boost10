@@ -2,7 +2,7 @@
 
 import { BaseComponent, defineComponent } from '@theme/component';
 import { EVENTS } from '@theme/events';
-import { prefersReducedMotion, themeString, rafThrottle, isRTL, isDesignMode } from '@theme/utilities';
+import { prefersReducedMotion, themeString, isRTL, isDesignMode } from '@theme/utilities';
 import { renderControls, findExternalControls, toggleControls } from '@theme/carousel-controls';
 
 const TABLET_QUERY = '(min-width: 750px)';
@@ -31,6 +31,12 @@ const nearby =
 
 /** @type {WeakMap<Element, () => void>} */
 const wakers = new WeakMap();
+
+/** @type {ResizeObserver|null} */
+const resizing =
+  typeof ResizeObserver === 'function'
+    ? new ResizeObserver((entries) => CarouselSlider.refitAll(entries.map((entry) => entry.target)))
+    : null;
 
 const DEFAULTS = {
   slidesPerView: 1,
@@ -150,8 +156,7 @@ export class CarouselSlider extends BaseComponent {
   /** @type {MediaQueryList|null} */
   #desktop = null;
 
-  /** @type {ResizeObserver|null} */
-  #resize = null;
+  #watchingResize = false;
 
   /** @type {MutationObserver|null} */
   #mutations = null;
@@ -376,7 +381,7 @@ export class CarouselSlider extends BaseComponent {
     }
 
     this.#beginStart();
-    this.#measure();
+    this.#measure(this.#perView);
     this.#finishStart();
   }
 
@@ -400,7 +405,7 @@ export class CarouselSlider extends BaseComponent {
 
     const perViews = starting.map((carousel) => carousel.#readPerView());
     starting.forEach((carousel, index) => carousel.#beginStart(perViews[index]));
-    starting.forEach((carousel) => carousel.#measure());
+    starting.forEach((carousel, index) => carousel.#measure(perViews[index]));
     starting.forEach((carousel) => carousel.#finishStart());
   }
 
@@ -436,8 +441,8 @@ export class CarouselSlider extends BaseComponent {
 
   #stop() {
     this.#pauseAutoplay();
-    this.#resize?.disconnect();
-    this.#resize = null;
+    resizing?.unobserve(this);
+    this.#watchingResize = false;
 
     if (this.#frame !== undefined) cancelAnimationFrame(this.#frame);
     this.#frame = undefined;
@@ -607,12 +612,13 @@ export class CarouselSlider extends BaseComponent {
     return Number.isFinite(fallback) && fallback > 0 ? fallback : 1;
   }
 
-  #measure() {
+  /** @param {number} [perView] Already read for this start; omitted, it is read again. */
+  #measure(perView = this.#readPerView()) {
     const track = this.track;
     const axis = AXIS[this.direction];
     const slides = this.#slides;
 
-    this.#perView = this.#readPerView();
+    this.#perView = perView;
 
     if (!slides.length) {
       this.#positions = [];
@@ -1195,10 +1201,23 @@ export class CarouselSlider extends BaseComponent {
   }
 
   #watchResize() {
-    this.#resize?.disconnect();
+    if (this.#watchingResize) resizing?.unobserve(this);
+    this.#watchingResize = true;
+    resizing?.observe(this);
+  }
 
-    this.#resize = new ResizeObserver(rafThrottle(() => this.#refit()));
-    this.#resize.observe(this);
+  /** @param {Element[]} elements */
+  static refitAll(elements) {
+    const carousels = /** @type {CarouselSlider[]} */ (
+      elements.filter((element) => element instanceof CarouselSlider && element.isConnected && element.#watchingResize)
+    );
+    const before = carousels.map((carousel) => carousel.#perView);
+    const perViews = carousels.map((carousel) => carousel.#readPerView());
+    carousels.forEach((carousel, index) => carousel.#measure(perViews[index]));
+    carousels.forEach((carousel, index) => {
+      if (before[index] === carousel.#perView) carousel.#goTo(carousel.#index, { instant: true });
+      else carousel.#rebuild();
+    });
   }
 
   #refit() {
@@ -1217,7 +1236,7 @@ export class CarouselSlider extends BaseComponent {
     const current = this.index;
 
     this.#build();
-    this.#measure();
+    this.#measure(this.#perView);
     this.#renderPagination();
 
     const active = !this.hasAttribute('data-locked');

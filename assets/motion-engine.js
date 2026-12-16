@@ -559,7 +559,7 @@ function startFloorListener() {
     documentHeightObserver?.disconnect();
     documentHeightObserver = null;
     window.removeEventListener('scroll', onScroll);
-    window.removeEventListener('resize', onScroll);
+    window.removeEventListener('resize', onResize);
   };
 
   onScroll();
@@ -1428,14 +1428,24 @@ export function marquee(track, { speed = 60, direction = 'left', pauseOnHover = 
     clones = [];
   };
 
+  let builtBase = 0;
+  let builtCopies = 0;
+
+  /** @param {number} viewport @param {number} baseWidth */
+  const copiesFor = (viewport, baseWidth) => Math.max(2, Math.ceil((viewport * 2) / baseWidth) + 1);
+
   const build = () => {
     clearClones();
+    builtBase = 0;
+    builtCopies = 0;
 
     const viewport = container.offsetWidth || track.offsetWidth;
     const baseWidth = track.scrollWidth;
     if (baseWidth === 0) return 0;
 
-    const copies = Math.max(2, Math.ceil((viewport * 2) / baseWidth) + 1);
+    const copies = copiesFor(viewport, baseWidth);
+    builtBase = baseWidth;
+    builtCopies = copies;
 
     for (let copy = 1; copy < copies; copy += 1) {
       for (const node of originals) {
@@ -1457,7 +1467,11 @@ export function marquee(track, { speed = 60, direction = 'left', pauseOnHover = 
     return second && first ? second.offsetLeft - first.offsetLeft : baseWidth;
   };
 
+  let cycle = 0;
+
   const start = () => {
+    const elapsed = Number(animation?.currentTime) || 0;
+    const progress = animation && cycle > 0 ? (elapsed % cycle) / cycle : 0;
     animation?.cancel();
     animation = null;
 
@@ -1465,6 +1479,7 @@ export function marquee(track, { speed = 60, direction = 'left', pauseOnHover = 
     if (!distance || !motionEnabled()) return;
 
     const duration = (distance / Math.max(speed, 1)) * 1000;
+    cycle = duration;
 
     const from = direction === 'right' ? -distance : 0;
     const to = direction === 'right' ? 0 : -distance;
@@ -1476,11 +1491,10 @@ export function marquee(track, { speed = 60, direction = 'left', pauseOnHover = 
       ],
       { duration, easing: EASING.linear, iterations: Infinity }
     );
+    animation.currentTime = progress * duration;
 
     if (paused) animation.pause();
   };
-
-  start();
 
   const onEnter = () => {
     paused = true;
@@ -1500,19 +1514,24 @@ export function marquee(track, { speed = 60, direction = 'left', pauseOnHover = 
     container.addEventListener('focusout', onLeave);
   }
 
-  let lastWidth = container.offsetWidth;
-  observer = new ResizeObserver(() => {
-    const width = container.offsetWidth;
-    if (width === lastWidth) return;
-    lastWidth = width;
-    start();
+  let lastWidth = -1;
+  observer = new ResizeObserver((entries) => {
+    let changed = false;
+    for (const entry of entries) {
+      if (entry.target !== container) {
+        changed = true;
+        continue;
+      }
+      const width = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
+      if (width === lastWidth) continue;
+      lastWidth = width;
+      if (builtBase > 0 && animation && copiesFor(width, builtBase) <= builtCopies) continue;
+      changed = true;
+    }
+    if (changed) start();
   });
   observer.observe(container);
-
-  let destroyed = false;
-  document.fonts?.ready.then(() => {
-    if (!destroyed && document.fonts.status === 'loaded') start();
-  });
+  for (const node of originals) observer.observe(node);
 
   return {
     play: () => {
@@ -1526,7 +1545,6 @@ export function marquee(track, { speed = 60, direction = 'left', pauseOnHover = 
       animation?.pause();
     },
     destroy() {
-      destroyed = true;
       observer?.disconnect();
       observer = null;
       animation?.cancel();

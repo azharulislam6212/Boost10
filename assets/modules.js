@@ -584,6 +584,109 @@ export class ShowMore extends BaseComponent {
 
 defineComponent('show-more', ShowMore);
 
+export class ScrollStrip extends BaseComponent {
+  static requiredRefs = ['list'];
+
+  /** @type {ResizeObserver|null} */
+  #observer = null;
+
+  #overflowing = false;
+
+  #dragging = false;
+
+  #swallowClick = false;
+
+  #sync = () => {
+    const list = this.refs.list;
+    if (!list || !this.isConnected) return;
+    const overflowing = list.scrollWidth - list.clientWidth > 1;
+    if (overflowing === this.#overflowing) return;
+    this.#overflowing = overflowing;
+    list.toggleAttribute('data-lenis-prevent-wheel', overflowing);
+    list.toggleAttribute('data-draggable', overflowing);
+  };
+
+  setup() {
+    const list = this.refs.list;
+
+    this.#observer = new ResizeObserver(() => {
+      this.#sync();
+    });
+    this.#observer.observe(list);
+
+    this.on(list, 'wheel', (event) => this.#onWheel(/** @type {WheelEvent} */ (event)), { passive: false });
+    this.on(list, 'pointerdown', (event) => this.#onPointerDown(/** @type {PointerEvent} */ (event)));
+    this.on(list, 'dragstart', (event) => {
+      if (this.#overflowing) event.preventDefault();
+    });
+    this.on(list, 'click', (event) => {
+      if (!this.#swallowClick) return;
+      this.#swallowClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+    }, { capture: true });
+  }
+
+  teardown() {
+    this.#observer?.disconnect();
+    this.#observer = null;
+    this.#dragging = false;
+    this.#swallowClick = false;
+    this.refs.list?.removeAttribute('data-dragging');
+  }
+
+  /** @param {PointerEvent} event */
+  #onPointerDown(event) {
+    this.#swallowClick = false;
+    const list = this.refs.list;
+    if (!list || !this.#overflowing || event.pointerType === 'touch' || event.button !== 0) return;
+
+    const startX = event.clientX;
+    const startScroll = list.scrollLeft;
+
+    /** @param {PointerEvent} move */
+    const onMove = (move) => {
+      const delta = move.clientX - startX;
+      if (!this.#dragging) {
+        if (Math.abs(delta) < 5) return;
+        this.#dragging = true;
+        list.toggleAttribute('data-dragging', true);
+      }
+      list.scrollLeft = startScroll - delta;
+    };
+
+    const onUp = () => {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onUp);
+      if (!this.#dragging) return;
+      this.#dragging = false;
+      list.removeAttribute('data-dragging');
+      this.#swallowClick = true;
+    };
+
+    document.addEventListener('pointermove', onMove, { signal: this.signal });
+    document.addEventListener('pointerup', onUp, { signal: this.signal });
+    document.addEventListener('pointercancel', onUp, { signal: this.signal });
+  }
+
+  /** @param {WheelEvent} event */
+  #onWheel(event) {
+    const list = this.refs.list;
+    if (!list || !this.#overflowing) return;
+    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+
+    const max = list.scrollWidth - list.clientWidth;
+    const next = list.scrollLeft + (isRTL() ? -event.deltaY : event.deltaY);
+    if (isRTL() ? next > 0 || next < -max : next < 0 || next > max) return;
+
+    event.preventDefault();
+    list.scrollBy({ left: isRTL() ? -event.deltaY : event.deltaY, behavior: 'instant' });
+  }
+}
+
+defineComponent('scroll-strip', ScrollStrip);
+
 export class FitText extends BaseComponent {
   static requiredRefs = ['text'];
 

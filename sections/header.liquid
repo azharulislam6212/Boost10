@@ -257,7 +257,7 @@
 
     theme.fitNav =
       theme.fitNav ||
-      function (menu) {
+      function (menu, force) {
         var list = menu.querySelector('.nav');
         var more = list && list.querySelector(':scope > [data-nav-more]');
         if (!more) return;
@@ -265,33 +265,84 @@
         var items = Array.prototype.filter.call(list.children, function (item) {
           return item !== more;
         });
-
-        items.forEach(function (item) {
-          item.hidden = false;
-        });
-        more.hidden = false;
-
         var count = items.length;
-        var first = items[0];
+        var widths = (theme.navWidths = theme.navWidths || new WeakMap());
+        var show = [];
+        var needsMore = false;
 
-        if (count && list.offsetParent && items[count - 1].offsetTop >= first.offsetTop + first.offsetHeight) {
+        if (count && list.offsetParent) {
+          items.forEach(function (item) {
+            if (!item.hidden) widths.set(item, item.getBoundingClientRect().width);
+          });
+          if (!more.hidden) widths.set(more, more.getBoundingClientRect().width);
+
+          var unknown = items.some(function (item) {
+            return !widths.has(item);
+          });
+
+          if (force || unknown || !widths.has(more)) {
+            items.forEach(function (item) {
+              item.hidden = false;
+            });
+            more.hidden = false;
+            items.forEach(function (item) {
+              widths.set(item, item.getBoundingClientRect().width);
+            });
+            widths.set(more, more.getBoundingClientRect().width);
+          }
+
           var style = getComputedStyle(list);
           var gap = parseFloat(style.columnGap) || 0;
           var room = list.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0) + 0.5;
-          var used = more.getBoundingClientRect().width;
-          var widths = items.map(function (item) {
-            return item.getBoundingClientRect().width;
+          var total = 0;
+          items.forEach(function (item, index) {
+            total += (index ? gap : 0) + widths.get(item);
           });
-          var fitting = 0;
-          while (fitting < count && used + gap + widths[fitting] <= room) used += gap + widths[fitting++];
-          for (var i = fitting; i < count; i++) items[i].hidden = true;
+
+          if (total <= room) {
+            items.forEach(function () {
+              show.push(true);
+            });
+          } else {
+            needsMore = true;
+            var used = widths.get(more);
+            var fitting = 0;
+            while (fitting < count && used + gap + widths.get(items[fitting]) <= room) used += gap + widths.get(items[fitting++]);
+            items.forEach(function (item, index) {
+              show.push(index < fitting);
+            });
+          }
         } else {
-          more.hidden = true;
+          items.forEach(function () {
+            show.push(true);
+          });
+        }
+
+        var changed = more.hidden === needsMore;
+        items.forEach(function (item, index) {
+          if (item.hidden !== show[index]) return;
+          item.hidden = !show[index];
+          changed = true;
+        });
+        if (more.hidden === needsMore) more.hidden = !needsMore;
+
+        if (changed && !force && list.offsetParent) {
+          var shown = items.filter(function (item) {
+            return !item.hidden;
+          });
+          if (!more.hidden) shown.push(more);
+          var head = shown[0];
+          var tail = shown[shown.length - 1];
+          if (head && tail !== head && tail.offsetTop >= head.offsetTop + head.offsetHeight) {
+            theme.fitNav(menu, true);
+            return;
+          }
         }
 
         more.querySelectorAll('[data-more-item]').forEach(function (copy) {
           var source = items[Number(copy.getAttribute('data-more-item'))];
-          copy.hidden = !source || !source.hidden;
+          var hide = !source || !source.hidden;
+          if (copy.hidden !== hide) copy.hidden = hide;
         });
       };
 
@@ -310,6 +361,7 @@
         var list = menu.querySelector('.nav');
         if (observer && list) observer.observe(list);
       });
+      if (observer) theme.navFitObserver = observer;
     }
   })();
 </script>

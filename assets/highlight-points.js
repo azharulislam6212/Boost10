@@ -48,16 +48,20 @@ export class HighlightPoints extends BaseComponent {
       return;
     }
 
-    if (typeof ResizeObserver === 'function') {
-      this.#resizeObserver = new ResizeObserver(() => {
-        this.#geometry = null;
-      });
-      this.#resizeObserver.observe(this);
-    }
-
     this.#unsubscribe = subscribeToTicker(() => this.#update());
 
-    this.#update();
+    if (typeof ResizeObserver === 'function') {
+      let first = true;
+      this.#resizeObserver = new ResizeObserver(() => {
+        this.#geometry = null;
+        if (!first) return;
+        first = false;
+        this.#update();
+      });
+      this.#resizeObserver.observe(this);
+    } else {
+      this.#update();
+    }
   }
 
   teardown() {

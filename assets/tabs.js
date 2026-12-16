@@ -1,6 +1,6 @@
 /** @module @theme/tabs */
 import { BaseComponent, defineComponent } from '@theme/component';
-import { rafThrottle, prefersReducedMotion, isDesignMode, isRTL } from '@theme/utilities';
+import { prefersReducedMotion, isDesignMode, isRTL } from '@theme/utilities';
 import { animate, getPreset, motionEnabled, EASING } from '@theme/motion-engine';
 
 const DRAG_THRESHOLD = 5;
@@ -13,6 +13,9 @@ export class TabGroup extends BaseComponent {
 
   /** @type {number} */
   #index = 0;
+
+  /** @type {number|null} */
+  #instantFrame = null;
 
   /** @type {boolean} Whether the strip currently has more tabs than it can show. */
   #overflowing = false;
@@ -47,12 +50,10 @@ export class TabGroup extends BaseComponent {
       }, { capture: true });
     }
 
-    this.#observer = new ResizeObserver(
-      rafThrottle(() => {
-        this.#placeMarker(false);
-        this.#syncOverflow();
-      })
-    );
+    this.#observer = new ResizeObserver(() => {
+      this.#syncOverflow();
+      this.#placeMarker(false);
+    });
     this.#observer.observe(this.refs.list);
 
     this.on(this.refs.list, 'wheel', (event) => this.#onWheel(event), { passive: false });
@@ -62,8 +63,6 @@ export class TabGroup extends BaseComponent {
     this.on(this.refs.list, 'dragstart', (event) => {
       if (this.#overflowing) event.preventDefault();
     });
-
-    this.#syncOverflow();
 
     document.fonts?.ready.then(() => {
       if (!this.isConnected) return;
@@ -88,6 +87,8 @@ export class TabGroup extends BaseComponent {
   teardown() {
     this.#observer?.disconnect();
     this.#observer = null;
+    if (this.#instantFrame !== null) cancelAnimationFrame(this.#instantFrame);
+    this.#instantFrame = null;
 
     this.#dragging = false;
     this.#swallowClick = false;
@@ -295,6 +296,8 @@ export class TabGroup extends BaseComponent {
 
     if (box.width === 0 && box.height === 0) return;
 
+    if (this.#instantFrame !== null) cancelAnimationFrame(this.#instantFrame);
+    this.#instantFrame = null;
     marker.toggleAttribute('data-instant', !animate || prefersReducedMotion());
 
     marker.style.setProperty('--marker-width', `${box.width}px`);
@@ -304,8 +307,12 @@ export class TabGroup extends BaseComponent {
     this.setAttribute('data-marker-ready', '');
 
     if (!animate) {
-      void marker.offsetWidth;
-      marker.removeAttribute('data-instant');
+      this.#instantFrame = requestAnimationFrame(() => {
+        this.#instantFrame = requestAnimationFrame(() => {
+          this.#instantFrame = null;
+          marker.removeAttribute('data-instant');
+        });
+      });
     }
   }
 

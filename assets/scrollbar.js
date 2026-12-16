@@ -254,11 +254,17 @@ export class ScrollToTop extends BaseComponent {
 
     this.on(this.refs.button, 'click', this.#onClick);
 
-    const sync = rafThrottle(() => this.updateFromScroll(window.scrollY, this.#nativeProgress()));
+    const sync = rafThrottle(() => this.#syncNative());
     this.on(window, 'scroll', sync, { passive: true });
     this.on(window, 'resize', sync, { passive: true });
 
-    this.updateFromScroll(window.scrollY, this.#nativeProgress());
+    this.#syncNative();
+  }
+
+  #syncNative() {
+    const scrollY = window.scrollY;
+    const threshold = Number(this.dataset.offset) || 400;
+    this.updateFromScroll(scrollY, scrollY > threshold ? this.#nativeProgress() : undefined);
   }
 
   /**

@@ -126,20 +126,21 @@ export class NavMenu extends BaseComponent {
     this.#fitObserver = null;
   }
 
-  fit() {
-    /** @type {{ fitNav?: (menu: HTMLElement) => void }} */ (window.Theme ?? {}).fitNav?.(this);
+  /** @param {boolean} [force] */
+  fit(force = false) {
+    /** @type {{ fitNav?: (menu: HTMLElement, force?: boolean) => void }} */ (window.Theme ?? {}).fitNav?.(this, force);
   }
 
   #watchFit() {
     if (!this.querySelector('[data-nav-more]')) return;
 
-    this.fit();
+    /** @type {{ navFitObserver?: ResizeObserver }} */ (window.Theme ?? {}).navFitObserver?.disconnect();
 
     const row = this.closest('.site-header__row');
     this.#fitObserver = new ResizeObserver(() => this.fit());
     for (const element of row ? [row, ...row.children] : [this]) this.#fitObserver.observe(element);
 
-    document.fonts?.ready.then(() => this.fit());
+    document.fonts?.ready.then(() => this.fit(true));
   }
 
   /** @returns {HTMLDetailsElement[]} */
@@ -525,7 +526,7 @@ export class MobileNav extends BaseComponent {
 
   #setupSlide() {
     this.#stack = [];
-    this.#applySlideState();
+    this.#applySlideState(false);
 
     this.#observer = new ResizeObserver(() => this.#resize());
     for (const screen of this.querySelectorAll('[data-menu-panel]')) this.#observer.observe(screen);
@@ -647,7 +648,8 @@ export class MobileNav extends BaseComponent {
     this.style.blockSize = `${Math.ceil(height)}px`;
   }
 
-  #applySlideState() {
+  /** @param {boolean} [measure] */
+  #applySlideState(measure = true) {
     const active = this.#stack[this.#stack.length - 1] || null;
 
     for (const screen of this.querySelectorAll('[data-menu-panel]')) {
@@ -664,7 +666,7 @@ export class MobileNav extends BaseComponent {
     }
 
     this.dataset.depth = String(this.#stack.length);
-    this.#resize();
+    if (measure) this.#resize();
 
     if (this.#stack.length === 0) return;
 
