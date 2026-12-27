@@ -124,7 +124,7 @@ export class SmoothScrollbar extends BaseComponent {
     if (token !== this.#token || !this.isConnected) return;
 
     this.#lenis = new Lenis({
-      lerp: clamp(Number(this.dataset.lerp) || 0.1, 0.01, 1),
+      lerp: clamp(Number(this.dataset.lerp) || 0.08, 0.01, 1),
       wheelMultiplier: Number(this.dataset.wheelMultiplier) || 1,
       touchMultiplier: Number(this.dataset.touchMultiplier) || 1.5,
       smoothWheel: true,
